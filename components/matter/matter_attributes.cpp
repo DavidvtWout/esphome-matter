@@ -19,23 +19,6 @@ void defer_to_main_loop(MatterComponent *component, std::function<void()> &&f) {
 
 namespace {
 
-struct ActiveAttributeDispatch {
-  bool active{false};
-  uint16_t endpoint_id{0};
-  uint32_t cluster_id{0};
-  uint32_t attribute_id{0};
-};
-
-ActiveAttributeDispatch active_attribute_dispatch;
-
-bool is_attribute_update_echo(uint16_t endpoint_id, uint32_t cluster_id,
-                              uint32_t attribute_id) {
-  return active_attribute_dispatch.active &&
-         active_attribute_dispatch.endpoint_id == endpoint_id &&
-         active_attribute_dispatch.cluster_id == cluster_id &&
-         active_attribute_dispatch.attribute_id == attribute_id;
-}
-
 std::string format_attribute_value(const esp_matter_attr_val_t &value) {
   if (value.is_null())
     return "null";
@@ -82,7 +65,7 @@ std::string format_attribute_value(const esp_matter_attr_val_t &value) {
   }
 }
 
-struct AttributeActionUpdate {
+struct SetAttributeAction {
   uint16_t endpoint_id;
   uint32_t cluster_id;
   uint32_t attribute_id;
@@ -185,7 +168,7 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
     return;
   }
 
-  esp_err_t err = esp_matter::attribute::update(endpoint_id, cluster_id,
+  esp_err_t err = esp_matter::attribute::report(endpoint_id, cluster_id,
                                                 attribute_id, &attribute_value);
   if (err != ESP_OK) {
     ESP_LOGE(TAG,
@@ -195,44 +178,26 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
   }
 }
 
-void update_attribute_action_on_matter_thread(intptr_t context) {
-  auto *update = reinterpret_cast<AttributeActionUpdate *>(context);
-  set_attribute_value_on_matter_thread(update->endpoint_id, update->cluster_id,
-                                       update->attribute_id, update->value);
-  delete update;
+void set_attribute_action_on_matter_thread(intptr_t context) {
+  auto *action = reinterpret_cast<SetAttributeAction *>(context);
+  set_attribute_value_on_matter_thread(action->endpoint_id, action->cluster_id,
+                                       action->attribute_id, action->value);
+  delete action;
 }
 
 } // namespace
 
-MatterAttributeDispatchGuard::MatterAttributeDispatchGuard(
-    uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_id)
-    : previous_active_(active_attribute_dispatch.active),
-      previous_endpoint_id_(active_attribute_dispatch.endpoint_id),
-      previous_cluster_id_(active_attribute_dispatch.cluster_id),
-      previous_attribute_id_(active_attribute_dispatch.attribute_id) {
-  active_attribute_dispatch = {true, endpoint_id, cluster_id, attribute_id};
-}
-
-MatterAttributeDispatchGuard::~MatterAttributeDispatchGuard() {
-  active_attribute_dispatch = {
-      this->previous_active_, this->previous_endpoint_id_,
-      this->previous_cluster_id_, this->previous_attribute_id_};
-}
-
 void set_attribute_value(uint16_t endpoint_id, uint32_t cluster_id,
                          uint32_t attribute_id, MatterAttributeValue value) {
-  if (is_attribute_update_echo(endpoint_id, cluster_id, attribute_id))
-    return;
-
-  auto *update = new AttributeActionUpdate{endpoint_id, cluster_id,
-                                           attribute_id, std::move(value)};
+  auto *action = new SetAttributeAction{endpoint_id, cluster_id, attribute_id,
+                                        std::move(value)};
   CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(
-      update_attribute_action_on_matter_thread,
-      reinterpret_cast<intptr_t>(update));
+      set_attribute_action_on_matter_thread,
+      reinterpret_cast<intptr_t>(action));
   if (err != CHIP_NO_ERROR) {
     ESP_LOGE(TAG, "Failed to schedule Matter attribute update: %s",
              err.AsString());
-    delete update;
+    delete action;
   }
 }
 
