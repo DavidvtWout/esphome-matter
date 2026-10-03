@@ -78,6 +78,12 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
                                           const MatterAttributeValue &value) {
   esp_matter_val_type_t type = esp_matter::attribute::get_val_type(
       endpoint_id, cluster_id, attribute_id);
+  ESP_LOGI(TAG,
+           "Executing set_attribute on Matter thread: endpoint=%u "
+           "cluster=0x%08" PRIx32 " attribute=0x%08" PRIx32
+           " esp-matter-type=%u value-variant=%u",
+           endpoint_id, cluster_id, attribute_id, static_cast<unsigned>(type),
+           static_cast<unsigned>(value.index()));
   if (type == ESP_MATTER_VAL_TYPE_INVALID) {
     ESP_LOGE(TAG,
              "Cannot set unknown attribute: endpoint=%u cluster=0x%08" PRIx32
@@ -88,23 +94,37 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
 
   esp_matter_attr_val_t attribute_value;
   attribute_value.type = type;
+  auto log_type_mismatch = [&]() {
+    ESP_LOGW(TAG,
+             "Cannot set attribute due to a value type mismatch: endpoint=%u "
+             "cluster=0x%08" PRIx32 " attribute=0x%08" PRIx32
+             " esp-matter-type=%u value-variant=%u",
+             endpoint_id, cluster_id, attribute_id, static_cast<unsigned>(type),
+             static_cast<unsigned>(value.index()));
+  };
   switch (attribute_value.get_base_type()) {
   case ESP_MATTER_VAL_TYPE_BOOLEAN:
-    if (!std::holds_alternative<bool>(value))
+    if (!std::holds_alternative<bool>(value)) {
+      log_type_mismatch();
       return;
+    }
     attribute_value.val.b = std::get<bool>(value);
     break;
   case ESP_MATTER_VAL_TYPE_FLOAT:
-    if (!std::holds_alternative<float>(value))
+    if (!std::holds_alternative<float>(value)) {
+      log_type_mismatch();
       return;
+    }
     attribute_value.val.f = std::get<float>(value);
     break;
   case ESP_MATTER_VAL_TYPE_INT8:
   case ESP_MATTER_VAL_TYPE_INT16:
   case ESP_MATTER_VAL_TYPE_INT32:
   case ESP_MATTER_VAL_TYPE_INT64: {
-    if (!std::holds_alternative<int64_t>(value))
+    if (!std::holds_alternative<int64_t>(value)) {
+      log_type_mismatch();
       return;
+    }
     int64_t number = std::get<int64_t>(value);
     if (attribute_value.get_base_type() == ESP_MATTER_VAL_TYPE_INT8)
       attribute_value.val.i8 = static_cast<int8_t>(number);
@@ -125,8 +145,10 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
   case ESP_MATTER_VAL_TYPE_UINT32:
   case ESP_MATTER_VAL_TYPE_BITMAP32:
   case ESP_MATTER_VAL_TYPE_UINT64: {
-    if (!std::holds_alternative<uint64_t>(value))
+    if (!std::holds_alternative<uint64_t>(value)) {
+      log_type_mismatch();
       return;
+    }
     uint64_t number = std::get<uint64_t>(value);
     auto base_type = attribute_value.get_base_type();
     if (base_type == ESP_MATTER_VAL_TYPE_UINT8 ||
@@ -146,8 +168,10 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
   }
   case ESP_MATTER_VAL_TYPE_CHAR_STRING:
   case ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING: {
-    if (!std::holds_alternative<std::string>(value))
+    if (!std::holds_alternative<std::string>(value)) {
+      log_type_mismatch();
       return;
+    }
     const auto &string_value = std::get<std::string>(value);
     attribute_value.val.a.b =
         reinterpret_cast<uint8_t *>(const_cast<char *>(string_value.data()));
@@ -175,6 +199,12 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
              "Failed to set attribute: endpoint=%u cluster=0x%08" PRIx32
              " attribute=0x%08" PRIx32 ": %s",
              endpoint_id, cluster_id, attribute_id, esp_err_to_name(err));
+  } else {
+    ESP_LOGI(TAG,
+             "Set attribute successfully: endpoint=%u cluster=0x%08" PRIx32
+             " attribute=0x%08" PRIx32 " value=%s",
+             endpoint_id, cluster_id, attribute_id,
+             format_attribute_value(attribute_value).c_str());
   }
 }
 
@@ -189,6 +219,11 @@ void set_attribute_action_on_matter_thread(intptr_t context) {
 
 void set_attribute_value(uint16_t endpoint_id, uint32_t cluster_id,
                          uint32_t attribute_id, MatterAttributeValue value) {
+  ESP_LOGI(TAG,
+           "Scheduling set_attribute: endpoint=%u cluster=0x%08" PRIx32
+           " attribute=0x%08" PRIx32 " value-variant=%u",
+           endpoint_id, cluster_id, attribute_id,
+           static_cast<unsigned>(value.index()));
   auto *action = new SetAttributeAction{endpoint_id, cluster_id, attribute_id,
                                         std::move(value)};
   CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(
@@ -198,6 +233,8 @@ void set_attribute_value(uint16_t endpoint_id, uint32_t cluster_id,
     ESP_LOGE(TAG, "Failed to schedule Matter attribute update: %s",
              err.AsString());
     delete action;
+  } else {
+    ESP_LOGI(TAG, "Scheduled set_attribute on the Matter thread");
   }
 }
 
