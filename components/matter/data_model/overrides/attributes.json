@@ -1,0 +1,195 @@
+{
+  "Boolean State": {
+    "StateValue": {
+      "sensor_key": "boolean_state",
+      "sensor_type": "BinarySensor",
+      "converter": "boolean_state"
+    }
+  },
+  "Occupancy Sensing": {
+    "Occupancy": {
+      "sensor_key": "occupancy",
+      "sensor_type": "BinarySensor",
+      "converter": "occupancy"
+    }
+  },
+  "Illuminance Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "illuminance",
+      "sensor_type": "Sensor",
+      "converter": "illuminance"
+    }
+  },
+  "Temperature Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "temperature",
+      "sensor_type": "Sensor",
+      "converter": "temperature"
+    }
+  },
+  "Pressure Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "pressure",
+      "sensor_type": "Sensor",
+      "converter": "pressure"
+    }
+  },
+  "Flow Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "flow",
+      "sensor_type": "Sensor",
+      "converter": "flow"
+    }
+  },
+  "Relative Humidity Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "relative_humidity",
+      "sensor_type": "Sensor",
+      "converter": "percentage"
+    }
+  },
+  "Electrical Power Measurement": {
+    "Voltage": {
+      "sensor_key": "voltage",
+      "sensor_type": "Sensor",
+      "converter": "volts"
+    },
+    "ActiveCurrent": {
+      "sensor_key": "active_current",
+      "sensor_type": "Sensor",
+      "converter": "ampere"
+    },
+    "ReactiveCurrent": {
+      "sensor_key": "reactive_current",
+      "sensor_type": "Sensor",
+      "converter": "ampere"
+    },
+    "ApparentCurrent": {
+      "sensor_key": "apparent_current",
+      "sensor_type": "Sensor",
+      "converter": "ampere"
+    },
+    "ActivePower": {
+      "sensor_key": "active_power",
+      "sensor_type": "Sensor",
+      "converter": "watts"
+    },
+    "ReactivePower": {
+      "sensor_key": "reactive_power",
+      "sensor_type": "Sensor",
+      "converter": "watts"
+    },
+    "ApparentPower": {
+      "sensor_key": "apparent_power",
+      "sensor_type": "Sensor",
+      "converter": "watts"
+    },
+    "RMSVoltage": {
+      "sensor_key": "rms_voltage",
+      "sensor_type": "Sensor",
+      "converter": "volts"
+    },
+    "RMSCurrent": {
+      "sensor_key": "rms_current",
+      "sensor_type": "Sensor",
+      "converter": "ampere"
+    },
+    "RMSPower": {
+      "sensor_key": "rms_power",
+      "sensor_type": "Sensor",
+      "converter": "watts"
+    },
+    "Frequency": {
+      "sensor_key": "frequency",
+      "sensor_type": "Sensor",
+      "converter": "frequency"
+    },
+    "PowerFactor": {
+      "sensor_key": "power_factor",
+      "sensor_type": "Sensor",
+      "converter": "percentage"
+    },
+    "NeutralCurrent": {
+      "sensor_key": "neutral_current",
+      "sensor_type": "Sensor",
+      "converter": "ampere"
+    }
+  },
+  "Carbon Monoxide Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "carbon_monoxide",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "Carbon Dioxide Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "carbon_dioxide",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "Nitrogen Dioxide Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "nitrogen_dioxide",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "Ozone Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "ozone",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "PM2.5 Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "pm_2_5",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "Formaldehyde Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "formaldehyde",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "PM1 Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "pm_1",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "PM10 Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "pm_10",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "Total Volatile Organic Compounds Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "total_voc",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "Radon Concentration Measurement": {
+    "MeasuredValue": {
+      "sensor_key": "radon",
+      "sensor_type": "Sensor",
+      "converter": "concentration"
+    }
+  },
+  "Soil Measurement": {
+    "SoilMoistureMeasuredValue": {
+      "sensor_key": "soil_moisture",
+      "sensor_type": "Sensor",
+      "converter": "percentage"
+    }
+  }
+}

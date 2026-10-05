@@ -10,8 +10,7 @@ from esphome.const import CONF_LIGHT_ID
 
 from ..const import CONF_MAX_LEVEL, CONF_MIN_LEVEL, CONF_WITH_FEATURES
 from ..util import maybe_empty
-from .attributes import SENSOR_ATTRIBUTES, SensorAttribute
-from .clusters import CLUSTERS_BY_ID, Cluster, Feature
+from .clusters import CLUSTERS_BY_ID, Attribute, Cluster, Feature
 from .conformance import Conformance
 from .units import percentage
 
@@ -54,7 +53,7 @@ class DeviceType:
     id: int
     name: str  # snake_case
     clusters: tuple[Cluster, ...] = ()
-    sensor_attributes: tuple[SensorAttribute, ...] = ()
+    sensor_attributes: tuple[Attribute, ...] = ()
 
     @classmethod
     def from_dict(cls, device_type_id: int, data: dict):
@@ -66,16 +65,9 @@ class DeviceType:
         for cluster in clusters:
             if cluster.server_locked and not cluster.server:
                 continue
-            for attribute_name, sensor_attribute in SENSOR_ATTRIBUTES.get(
-                cluster.conf_key, {}
-            ).items():
-                sensor_attributes.append(
-                    replace(
-                        sensor_attribute,
-                        cluster=cluster,
-                        attribute=cluster.get_attribute(attribute_name),
-                    )
-                )
+            for attribute in cluster.attributes:
+                if attribute.server and attribute.sensor_type is not None:
+                    sensor_attributes.append(replace(attribute, cluster=cluster))
 
         return cls(
             name=data["name"],
@@ -119,7 +111,7 @@ class DeviceType:
     def configured_server_clusters(self, config: dict) -> set[Cluster]:
         clusters = {cluster for cluster in self.server_clusters if cluster.required}
         for sensor_attribute in self.sensor_attributes:
-            if config.get(sensor_attribute.conf_key) is not None:
+            if config.get(sensor_attribute.sensor_key) is not None:
                 clusters.add(CLUSTERS_BY_ID[sensor_attribute.cluster.id])
         return clusters
 
@@ -129,7 +121,7 @@ class DeviceType:
 
     def _schema(self):
         schema = {
-            cv.Optional(sensor_attribute.conf_key): cv.use_id(
+            cv.Optional(sensor_attribute.sensor_key): cv.use_id(
                 sensor_attribute.sensor_type
             )
             for sensor_attribute in self.sensor_attributes
@@ -162,7 +154,7 @@ class DeviceType:
         #   temperature_sensor: sensor_id
         if len(self.sensor_attributes) == 1:
             sensor_attribute = self.sensor_attributes[0]
-            schema = automation.maybe_conf(sensor_attribute.conf_key, schema)
+            schema = automation.maybe_conf(sensor_attribute.sensor_key, schema)
 
         return schema
 

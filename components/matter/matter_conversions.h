@@ -17,6 +17,8 @@ bool convert_attribute_value(const esp_matter_attr_val_t &value, uint64_t &out);
 bool convert_attribute_value(const esp_matter_attr_val_t &value,
                              std::string &out);
 
+namespace to_matter {
+
 esp_matter_attr_val_t ampere(float value);
 esp_matter_attr_val_t boolean_state(bool value);
 esp_matter_attr_val_t concentration(float value);
@@ -29,10 +31,6 @@ esp_matter_attr_val_t pressure(float value);
 esp_matter_attr_val_t temperature(float value);
 esp_matter_attr_val_t volts(float value);
 esp_matter_attr_val_t watts(float value);
-
-// New namespace structure. I'll move the other converters later.
-namespace to_matter {
-
 uint8_t brightness(float brightness);
 bool color(float red, float green, float blue, uint16_t &x, uint16_t &y);
 uint16_t color_temperature(float color_temperature);

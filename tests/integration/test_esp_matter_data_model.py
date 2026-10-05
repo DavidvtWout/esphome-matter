@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from components.matter.data_model.clusters import CLUSTERS, Cluster
+from components.matter.data_model.clusters import CLUSTERS, Attribute, Cluster
 from components.matter.data_model.device_types import DEVICE_TYPES, DeviceType
 from tests.integration.required_device_types import REQUIRED_DEVICE_TYPES
 
@@ -13,6 +13,9 @@ LEGACY_CLUSTER_HEADER = (
     / "data_model"
     / "legacy"
     / "esp_matter_cluster_impl.h"
+)
+GENERATED_CLUSTERS_PATH = (
+    Path("components") / "esp_matter" / "data_model" / "generated" / "clusters"
 )
 unknown_device_types = [
     name
@@ -51,6 +54,26 @@ DEVICE_TYPE_PARAMS = tuple(
 CLUSTER_PARAMS = tuple(
     _required_or_allowed(cluster, cluster.conf_key, cluster.id in REQUIRED_CLUSTER_IDS)
     for cluster in sorted(CLUSTERS, key=lambda cluster: cluster.conf_key)
+)
+ATTRIBUTE_SETTER_PARAMS = tuple(
+    pytest.param(
+        cluster,
+        attribute,
+        id=f"{cluster.conf_key}.{attribute.conf_key}",
+    )
+    for cluster in sorted(CLUSTERS, key=lambda cluster: cluster.conf_key)
+    for attribute in sorted(cluster.attributes, key=lambda attribute: attribute.id)
+    if attribute.server
+)
+ATTRIBUTE_CONVERTER_PARAMS = tuple(
+    pytest.param(
+        cluster,
+        attribute,
+        id=f"{cluster.conf_key}.{attribute.conf_key}",
+    )
+    for cluster in sorted(CLUSTERS, key=lambda cluster: cluster.conf_key)
+    for attribute in sorted(cluster.attributes, key=lambda attribute: attribute.id)
+    if attribute.converter is not None
 )
 
 
@@ -144,3 +167,147 @@ def test_cluster_chip_fqn(
         rf"\b(?:class|struct)\s+{re.escape(chip_class)}\b",
         contents,
     ), f"{cluster.chip_fqn} is not declared by {cluster.chip_include}"
+
+
+@pytest.mark.parametrize(
+    "cluster,attribute",
+    ATTRIBUTE_SETTER_PARAMS,
+)
+def test_cluster_attribute_has_chip_setter(
+    esp_matter_source: Path,
+    cluster: Cluster,
+    attribute: Attribute,
+) -> None:
+    if attribute.chip_setter is None:
+        pytest.skip("CHIP setter is not defined")
+    if cluster.chip_include is None or cluster.chip_fqn is None:
+        pytest.skip("CHIP class is not available")
+
+    chip_header = _chip_header_path(esp_matter_source, cluster)
+    if not chip_header.is_file():
+        pytest.skip("CHIP include test failed")
+
+    contents = chip_header.read_text()
+    setter = attribute.chip_setter
+    assert setter is not None
+    assert re.search(rf"\b{re.escape(setter)}\s*\(", contents) is not None, (
+        f"{cluster.chip_fqn} does not declare {setter}"
+    )
+
+
+@pytest.mark.parametrize(
+    "cluster,attribute",
+    ATTRIBUTE_CONVERTER_PARAMS,
+)
+def test_cluster_attribute_converter_is_defined(
+    cluster: Cluster,
+    attribute: Attribute,
+) -> None:
+    header = Path("components/matter/matter_conversions.h").read_text()
+    namespace = re.search(
+        r"namespace to_matter \{(.*?)\n\} // namespace to_matter",
+        header,
+        re.DOTALL,
+    )
+    assert namespace is not None
+    assert attribute.converter is not None
+    assert re.search(rf"\b{re.escape(attribute.converter)}\s*\(", namespace[1]), (
+        f"esphome::matter::conversion::to_matter::{attribute.converter} "
+        f"is not declared for {cluster.conf_key}.{attribute.conf_key}"
+    )
+
+
+@pytest.mark.parametrize(
+    "cluster,attribute",
+    ATTRIBUTE_SETTER_PARAMS,
+)
+def test_cluster_attribute_code_driven_metadata(
+    connectedhomeip_source: Path,
+    cluster: Cluster,
+    attribute: Attribute,
+) -> None:
+    config = (
+        connectedhomeip_source
+        / "src"
+        / "app"
+        / "common"
+        / "templates"
+        / "config-data.yaml"
+    ).read_text()
+    section = re.search(
+        r"^CodeDrivenClusters:\s*\n(?P<body>(?:^[ \t].*\n?)*)",
+        config,
+        re.MULTILINE,
+    )
+    assert section is not None, "Missing CodeDrivenClusters in config-data.yaml"
+    code_driven_clusters = set(
+        re.findall(r"^\s+-\s+(.+?)\s*$", section["body"], re.MULTILINE)
+    )
+    expected = cluster._name in code_driven_clusters
+    assert attribute.code_driven == expected, (
+        f"Expected code_driven={expected} for {cluster.conf_key}.{attribute.conf_key}"
+    )
+
+
+@pytest.mark.parametrize(
+    "cluster",
+    CLUSTER_PARAMS,
+)
+def test_cluster_espm_attribute_metadata(
+    esp_matter_source: Path,
+    cluster: Cluster,
+) -> None:
+    mismatches = []
+    source = (
+        esp_matter_source
+        / GENERATED_CLUSTERS_PATH
+        / cluster.espm_namespace
+        / f"{cluster.espm_namespace}.cpp"
+    )
+    if not source.is_file():
+        pytest.skip("Generated esp-matter cluster source is not available")
+    contents = source.read_text()
+
+    for attribute in cluster.attributes:
+        if not attribute.server:
+            continue
+        creator = f"create_{attribute.conf_key}"
+        function = re.search(
+            rf"attribute_t\s*\*{re.escape(creator)}\s*\([^)]*\)\s*\{{(.*?)\n\}}",
+            contents,
+            re.DOTALL,
+        )
+        create_call = (
+            re.search(
+                r"esp_matter::attribute::create\s*\([^;]+\);",
+                function[1],
+                re.DOTALL,
+            )
+            if function is not None
+            else None
+        )
+        if create_call is None:
+            expected = (None, None, True, False)
+        else:
+            internal = "ATTRIBUTE_FLAG_MANAGED_INTERNALLY" in create_call[0]
+            nonvolatile = "ATTRIBUTE_FLAG_NONVOLATILE" in create_call[0]
+            config = re.search(
+                rf"\b{re.escape(creator)}\s*\(\s*cluster\s*,\s*config->(\w+)\s*\)",
+                contents,
+            )
+            config_name = config[1] if config is not None and not internal else None
+            create_name = creator if not internal and config is None else None
+            expected = (config_name, create_name, not nonvolatile, internal)
+
+        actual = (
+            attribute.espm_config,
+            attribute.espm_create,
+            attribute.espm_volatile,
+            attribute.espm_internal,
+        )
+        if actual != expected:
+            mismatches.append(
+                f"{attribute.conf_key}: expected {expected}, got {actual}"
+            )
+
+    assert not mismatches, "\n".join(mismatches)

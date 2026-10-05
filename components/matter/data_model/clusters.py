@@ -3,16 +3,116 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import esphome.codegen as cg
 import esphome.config_validation as cv
+from esphome.components.binary_sensor import BinarySensor
+from esphome.components.sensor import Sensor
+from esphome.cpp_generator import MockObjClass
 
 from ..const import CONF_WITH_FEATURES
 from ..util import snake_case
-from .attributes import Attribute
 from .commands import Command
 from .conformance import Conformance
 from .events import Event
 
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class Attribute:
+    id: int
+    name: str
+    conf_key: str
+    type: str
+    writable: bool = False
+    optional: bool = False
+    server: bool = False
+    client: bool = False
+    chip_setter: str | None = None
+    espm_config: str | None = None
+    espm_create: str | None = None
+    espm_volatile: bool = True
+    espm_internal: bool = False
+    code_driven: bool = False
+    sensor_key: str | None = None
+    sensor_type: MockObjClass | None = None
+    converter: str | None = None
+    conformance: Conformance | None = field(default=None, compare=False, hash=False)
+    cluster: "Cluster | None" = field(default=None, compare=False, hash=False)
+
+    @classmethod
+    def from_dict(cls, attribute_id: int, data: dict):
+        name: str = data.get("name", data["define"])
+        sensor_type = data.get("sensor_type")
+        if sensor_type is not None:
+            sensor_type = {"BinarySensor": BinarySensor, "Sensor": Sensor}[sensor_type]
+        return cls(
+            id=attribute_id,
+            name=name,
+            conf_key=snake_case(name),
+            type=data["type"],
+            writable=data.get("writable", False),
+            optional=data.get("optional", False),
+            server=data.get("server", False),
+            client=data.get("client", False),
+            chip_setter=data.get("chip_setter"),
+            espm_config=data.get("espm_config"),
+            espm_create=data.get("espm_create"),
+            espm_volatile=data.get("espm_volatile", True),
+            espm_internal=data.get("espm_internal", False),
+            code_driven=data.get("code_driven", False),
+            sensor_key=data.get("sensor_key"),
+            sensor_type=sensor_type,
+            converter=data.get("converter"),
+            conformance=Conformance.from_dict(data.get("conformance")),
+        )
+
+    def value_type(self):
+        if self.type == "boolean":
+            return cg.bool_
+        if self.type == "single":
+            return cg.float_
+        if self.type in ("char_string", "long_char_string"):
+            return cg.std_string
+        if self.type in (
+            "int8s",
+            "int16s",
+            "int32s",
+            "int64s",
+            "temperature",
+            "amperage_ma",
+            "energy_mwh",
+            "power_mva",
+            "power_mvar",
+            "power_mw",
+            "voltage_mv",
+        ):
+            return cg.int64
+        if (
+            self.type
+            in (
+                "int8u",
+                "int16u",
+                "int24u",
+                "int32u",
+                "int64u",
+                "enum8",
+                "enum16",
+                "bitmap16",
+                "elapsed_s",
+                "epoch_s",
+                "epoch_us",
+                "fabric_idx",
+                "node_id",
+                "percent",
+                "percent100ths",
+                "vendor_id",
+            )
+            or self.type.endswith("Enum")
+            or self.type.endswith("Bitmap")
+        ):
+            return cg.uint64
+        return None
 
 
 @dataclass(frozen=True, slots=True)
