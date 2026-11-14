@@ -455,46 +455,29 @@ class Endpoint:
         converter = cg.RawExpression(
             f"esphome::matter::conversion::to_matter::{sensor_attribute.converter}"
         )
+        setter = attribute.setter_to_code(cluster)
         if sensor_attribute.sensor_type is BinarySensor:
-            args = [sensor, self._endpoint_id, cluster.id, attribute.id, converter]
-            if (
-                cluster.conf_key == "boolean_state"
-                and attribute.code_driven
-                and attribute.chip_setter is not None
-            ):
-                if cluster.chip_include is not None:
-                    self.global_includes.add(cluster.chip_include)
-                args.append(
-                    cg.RawExpression("esphome::matter::update_boolean_state_attribute")
-                )
-            cg.add(var.register_binary_sensor_attribute(*args))
-        elif attribute.code_driven and attribute.chip_setter is not None:
-            if cluster.chip_include is not None:
-                self.global_includes.add(cluster.chip_include)
-            if cluster.chip_fqn is None:
-                raise cv.Invalid(
-                    f"Cluster {cluster.conf_key} does not define a CHIP class"
-                )
-            cluster_type = cg.RawExpression(cluster.chip_fqn)
-            value_type = cg.RawExpression(
-                {
-                    "int16s": "int16_t",
-                    "int16u": "uint16_t",
-                    "temperature": "int16_t",
-                }[attribute.type]
-            )
-            setter = cg.RawExpression(f"&{cluster.chip_fqn}::{attribute.chip_setter}")
-            register = var.register_code_driven_sensor_attribute.template(
-                cluster_type, value_type, setter
-            )
             cg.add(
-                register(sensor, self._endpoint_id, cluster.id, attribute.id, converter)
+                var.register_binary_sensor_attribute(
+                    sensor,
+                    self._endpoint_id,
+                    cluster.id,
+                    attribute.id,
+                    converter,
+                    setter,
+                )
             )
         else:
-            register_sensor_attribute = var.register_sensor_attribute(
-                sensor, self._endpoint_id, cluster.id, attribute.id, converter
+            cg.add(
+                var.register_sensor_attribute(
+                    sensor,
+                    self._endpoint_id,
+                    cluster.id,
+                    attribute.id,
+                    converter,
+                    setter,
+                )
             )
-            cg.add(register_sensor_attribute)
 
     def _make_cluster_lines(self, cluster: Cluster):
         """Build lines for a cluster not created by a device type."""

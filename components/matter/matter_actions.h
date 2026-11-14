@@ -35,17 +35,20 @@ public:
   void set_attribute_id(uint32_t attribute_id) {
     this->attribute_id_ = attribute_id;
   }
+  void set_setter(MatterAttributeSetter setter) { this->setter_ = setter; }
   void set_value(TemplatableValue<T, Ts...> value) { this->value_ = value; }
 
   void play(const Ts &...x) override {
     set_attribute_value(this->endpoint_id_, this->cluster_id_,
-                        this->attribute_id_, this->value_.value(x...));
+                        this->attribute_id_, this->value_.value(x...),
+                        this->setter_);
   }
 
 protected:
   uint16_t endpoint_id_{0};
   uint32_t cluster_id_{0};
   uint32_t attribute_id_{0};
+  MatterAttributeSetter setter_{nullptr};
   TemplatableValue<T, Ts...> value_;
 };
 

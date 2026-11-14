@@ -24,6 +24,7 @@ class Attribute:
     name: str
     conf_key: str
     type: str
+    nullable: bool = False
     writable: bool = False
     optional: bool = False
     server: bool = False
@@ -51,6 +52,7 @@ class Attribute:
             name=name,
             conf_key=snake_case(name),
             type=data["type"],
+            nullable=data.get("nullable", False),
             writable=data.get("writable", False),
             optional=data.get("optional", False),
             server=data.get("server", False),
@@ -113,6 +115,59 @@ class Attribute:
         ):
             return cg.uint64
         return None
+
+    def setter_to_code(self, cluster: "Cluster"):
+        setter_type = "esphome::matter::MatterAttributeSetter"
+        if not self.code_driven:
+            return cg.RawExpression(
+                f"static_cast<{setter_type}>(esphome::matter::set_legacy_attribute)"
+            )
+
+        if cluster.chip_fqn is None or cluster.chip_include is None:
+            raise cv.Invalid(
+                f"Code-driven attribute {cluster.conf_key}.{self.conf_key} "
+                "does not define a CHIP cluster class"
+            )
+        if self.chip_setter is None:
+            raise cv.Invalid(
+                f"Code-driven attribute {cluster.conf_key}.{self.conf_key} "
+                "does not define a CHIP setter"
+            )
+
+        if self.nullable and self.chip_setter == "SetMeasuredValue":
+            value_type = {
+                "int16s": "int16_t",
+                "int16u": "uint16_t",
+                "temperature": "int16_t",
+            }.get(self.type)
+            adapter = "set_code_driven_nullable_attribute"
+        elif (
+            not self.nullable
+            and self.type == "boolean"
+            and self.chip_setter
+            in (
+                "SetStateValue",
+                "SetOccupancy",
+            )
+        ):
+            value_type = "bool"
+            adapter = "set_code_driven_attribute"
+        else:
+            value_type = None
+            adapter = None
+
+        if value_type is None or adapter is None:
+            raise cv.Invalid(
+                f"Unsupported CHIP setter signature for "
+                f"{cluster.conf_key}.{self.conf_key}: {self.chip_setter}"
+            )
+
+        cg.add_global(cg.RawStatement(cluster.chip_include), prepend=True)
+        return cg.RawExpression(
+            f"static_cast<{setter_type}>(esphome::matter::{adapter}<"
+            f"{cluster.chip_fqn}, {value_type}, "
+            f"&{cluster.chip_fqn}::{self.chip_setter}>)"
+        )
 
 
 @dataclass(frozen=True, slots=True)

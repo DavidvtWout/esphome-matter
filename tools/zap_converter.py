@@ -1061,6 +1061,7 @@ def post_process_clusters(
                     "define": attr.define,
                     "name": attr.name,
                     "type": attr.type,
+                    "nullable": True if attr.is_nullable else None,
                     "server": True if attr.side in ("server", "either") else None,
                     "client": True if attr.side in ("client", "either") else None,
                     "min": attr.min,

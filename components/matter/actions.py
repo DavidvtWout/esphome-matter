@@ -134,6 +134,7 @@ async def matter_set_attribute_to_code(
     cg.add(var.set_endpoint_id(_resolve_endpoint_id(config[CONF_ENDPOINT])))
     cg.add(var.set_cluster_id(cluster.id))
     cg.add(var.set_attribute_id(attribute.id))
+    cg.add(var.set_setter(attribute.setter_to_code(cluster)))
     value = await cg.templatable(config[CONF_VALUE], args, value_type)
     cg.add(var.set_value(value))
     return var
