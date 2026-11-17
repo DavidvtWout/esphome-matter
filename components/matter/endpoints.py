@@ -519,7 +519,8 @@ class Endpoint:
             feature_flags.append(
                 f"{cluster_ns}::feature::{feature.namespace}::get_id()"
             )
-        if feature_flags:
+        # The config of clusters without choice features has no feature_flags. Their features are added after creation.
+        if feature_flags and cluster.has_choice_features:
             lines.append(f"{config_var}.feature_flags = {' | '.join(feature_flags)};")
         lines.extend(
             (
@@ -552,13 +553,13 @@ class Endpoint:
                 )
             )
 
-        # Choice features must be present in the config used to create their
-        # cluster. Other features on device-type-created clusters are added
-        # directly after the device type has created the cluster.
+        # Choice features must be present in the config used to create their cluster. Other features are added directly
+        # after the cluster has been created. The exception is a cluster with choice features that isn't created by a
+        # device type. All of its features are already in the config, so esp-matter adds them in the right order.
         for cluster_key, cluster_config in self._cluster_configs.items():
-            if not cluster_config.created:
-                continue
             cluster = CLUSTERS_BY_CONF_KEY[cluster_key]
+            if not cluster_config.created and cluster.has_choice_features:
+                continue
             features_by_name = {feature.name: feature for feature in cluster.features}
             direct_features = [
                 features_by_name[feature_name]

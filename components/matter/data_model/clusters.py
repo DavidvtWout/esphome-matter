@@ -146,6 +146,15 @@ class Cluster:
             espm_namespace=espm_namespace,
         )
 
+    @property
+    def has_choice_features(self) -> bool:
+        for feature in self.features:
+            if feature.conformance is None:
+                continue
+            if feature.conformance.choice is not None:
+                return True
+        return False
+
     def get_feature(self, name_or_code: str) -> Feature | None:
         for feature in self.features:
             if name_or_code in (feature.name, feature.code, feature.conf_key):
