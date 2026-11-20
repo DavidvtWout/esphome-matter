@@ -12576,7 +12576,8 @@
               "optional": true
             }
           ]
-        }
+        },
+        "esp_matter_namespace": "soc_reporting"
       },
       "2": {
         "code": "PNC",
@@ -12611,7 +12612,8 @@
               "optional": true
             }
           ]
-        }
+        },
+        "esp_matter_namespace": "v2x"
       }
     },
     "attributes": {
@@ -13830,7 +13832,8 @@
         "name": "Unbolt",
         "conformance": {
           "optional": true
-        }
+        },
+        "esp_matter_namespace": "unbolting"
       },
       "13": {
         "code": "ALIRO",
@@ -13874,7 +13877,8 @@
         "name": "WeekDayAccessSchedules",
         "conformance": {
           "optional": true
-        }
+        },
+        "esp_matter_namespace": "weekday_access_schedules"
       },
       "5": {
         "code": "DPS",
@@ -13902,7 +13906,8 @@
         "name": "CredentialsOverTheAirAccess",
         "conformance": {
           "optional": true
-        }
+        },
+        "esp_matter_namespace": "credential_over_the_air_access"
       },
       "8": {
         "code": "USR",
@@ -18999,7 +19004,8 @@
         "name": "Auto",
         "conformance": {
           "optional": true
-        }
+        },
+        "esp_matter_namespace": "fan_auto"
       },
       "2": {
         "code": "RCK",
@@ -19278,7 +19284,8 @@
               "optional": true
             }
           ]
-        }
+        },
+        "esp_matter_namespace": "hue_saturation"
       },
       "1": {
         "code": "EHUE",
