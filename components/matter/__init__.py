@@ -76,7 +76,15 @@ def _configure_basic_information(config):
         ),
     ):
         if value := config.get(config_option):
-            cg.add_build_flag(f'-D{define}=\\"{value}\\"')
+            # TODO: remove this stupid check when esphome-matter doesn't support <2026.11.0 anymore.
+            if CORE.using_toolchain_esp_idf and cv.Version.parse(
+                ESPHOME_VERSION
+            ) < cv.Version(2026, 11, 0):
+                _LOGGER.warning(
+                    f"Can't set {define.split('CE_')[-1]}. Upgrade to ESPHome 2026.11.0 or newer."
+                )
+            else:
+                cg.add_build_flag(f"'-D{define}=\"{value}\"'")
 
     for config_option, sdk_option in (
         (CONF_VENDOR_ID, "CONFIG_DEVICE_VENDOR_ID"),
