@@ -245,6 +245,11 @@ async def to_code(config: ConfigType):
     # has_connectivity determines whether the device should be commissioned over BLE or not.
     has_connectivity = use_openthread or use_wifi  # or use_ethernet
 
+    # ESPHome 2026.11+ disables IPv4 by default for Thread-only configs. If IPv4 support
+    # isn't disabled in connectedhomeip too, the build fails.
+    enable_ipv4 = CORE.config.get("network", {}).get("enable_ipv4", True)
+    add_idf_sdkconfig_option("CONFIG_DISABLE_IPV4", not enable_ipv4)
+
     # CONFIG_USE_MINIMAL_MDNS=n makes connectedhomeip use the espressif/mdns component.
     add_idf_sdkconfig_option("CONFIG_USE_MINIMAL_MDNS", False)
 
