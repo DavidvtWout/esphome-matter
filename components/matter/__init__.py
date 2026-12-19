@@ -240,6 +240,11 @@ async def to_code(config: ConfigType):
     if use_openthread or not has_connectivity:
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_NUM_ADDRESSES", 6)
 
+    # Since ESPHome 2026.11, `network: enable_ipv4` defaults to false for openthread configs, which sets
+    # CONFIG_LWIP_IPV4=n. connectedhomeip must then be built without IPv4 as well, or it fails to compile.
+    enable_ipv4 = CORE.config.get("network", {}).get("enable_ipv4", True)
+    add_idf_sdkconfig_option("CONFIG_DISABLE_IPV4", not enable_ipv4)
+
     if use_openthread or use_wifi:
         # Force the Matter DNS-SD bridge object into the final link. ESP-IDF/PlatformIO may compile
         # component sources that the static-link step still discards unless an exported symbol is referenced.
