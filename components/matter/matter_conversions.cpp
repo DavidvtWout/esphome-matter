@@ -2,6 +2,8 @@
 
 #ifdef USE_MATTER
 
+#include "esphome/core/helpers.h"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -212,6 +214,21 @@ bool color(float red, float green, float blue, uint16_t &matter_x,
   return true;
 }
 
+// Matter CurrentHue is 0-254 for a full circle and CurrentSaturation is 0-254
+// for 0-100%. ESPHome uses 0-359 degrees and 0-1. Brightness stays on the
+// Level Control cluster, so the HSV value is ignored.
+bool hue_saturation(float red, float green, float blue, uint8_t &hue,
+                    uint8_t &saturation) {
+  int hue_degrees;
+  float saturation_ratio;
+  float value;
+  rgb_to_hsv(red, green, blue, hue_degrees, saturation_ratio, value);
+  hue = static_cast<uint8_t>(std::lroundf(hue_degrees * 254.0f / 360.0f));
+  saturation = static_cast<uint8_t>(
+      std::lroundf(std::clamp(saturation_ratio, 0.0f, 1.0f) * 254.0f));
+  return true;
+}
+
 // ESPHome and Matter both use mireds for color temperature, but ESPHome uses
 // floating-point values while Matter uses integers.
 uint16_t color_temperature(float color_temperature) {
@@ -260,6 +277,17 @@ bool color(uint16_t matter_x, uint16_t matter_y, float &red, float &green,
   red = r;
   green = g;
   blue = b;
+  return true;
+}
+
+// Value is always fully on. Brightness is applied from the Level Control
+// cluster.
+bool hue_saturation(uint8_t hue, uint8_t saturation, float &red, float &green,
+                    float &blue) {
+  int hue_degrees = static_cast<int>(
+      std::lroundf(std::min<uint8_t>(hue, 254) * 360.0f / 254.0f) % 360);
+  hsv_to_rgb(hue_degrees, std::min<uint8_t>(saturation, 254) / 254.0f, 1.0f,
+             red, green, blue);
   return true;
 }
 
