@@ -176,9 +176,13 @@ async def to_code(config: ConfigType):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
+    # Github repo: https://github.com/DavidvtWout/esp-matter
+    # ESP registry: https://components.espressif.com/components/davidvtwout/esp_matter
     add_idf_component(
         name="davidvtwout/esp_matter",
-        ref=ESP_MATTER_VERSION,
+        ref="1.6.1~3",
+        # When testing, package esp_matter, rename to davidvtwout__esp_matter and uncomment the following line.
+        # path="/path/to/esp-matter/dist/davidvtwout__esp_matter",
     )
 
     cg.add_define("USE_MATTER")
