@@ -35,9 +35,6 @@
           // extraOverrides
         );
 
-      esphome-2026_8_1 =
-        mkEsphomeOverride "esphome" "2026.8.1" "sha256-zSO7zVBcDiPGOmjMoYDnGYdZSHFRDOzl3iG+I+ybmQM="
-          { };
       esphome-2026_9_1 =
         mkEsphomeOverride "esphome" "2026.9.1" "sha256-/sXrTLZidx+pEi0U47dPwReHqZjb/nDviAThLQCo0HY="
           { };
@@ -91,7 +88,6 @@
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
           my-esphome
-          (mkEsphomeCommand "2026.8.1" esphome-2026_8_1)
           (mkEsphomeCommand "2026.9.1" esphome-2026_9_1)
           (mkEsphomeCommand "2026.10.2" esphome-2026_10_2)
           (mkEsphomeCommand "2026.11.3" esphome-2026_11_3)

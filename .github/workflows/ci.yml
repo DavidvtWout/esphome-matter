@@ -34,7 +34,7 @@ jobs:
     strategy:
       matrix:
         esphome-version:
-          - 2026.9.1
+          - 2026.9.0
           - 2026.10.2
           - 2026.12.2
 

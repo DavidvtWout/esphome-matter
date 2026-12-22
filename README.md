@@ -21,14 +21,13 @@ That being said, esphome-matter is usable now, so give it a try!
 
 # Supported Hardware
 
-The component only supports `ESP32` targets built with the **ESP-IDF** framework. The Arduino framework is not
-supported.
+The component requires ESPHome **2026.9.0** or newer and an `ESP32` target built with the **ESP-IDF** framework.
 
 Connectivity depends on which ESPHome networking components are configured:
 
 - **Matter-over-Wi-Fi**: If `wifi` is configured, Matter announces itself over mDNS and can be commissioned
   on the network.
-- **Matter-over-Thread**: Requires the `openthread` component and ESPHome **2026.6.0** or newer.
+- **Matter-over-Thread**: Requires the `openthread` component.
 - **Matter-over-Ethernet**: Isn't supported yet and isn't actively being worked on. Feel free to implement it ;)
 - **BLE commissioning**: Currently broken, but this is something that I want to work on. The idea is that esphome-matter falls back to BLE commissioning (the default for most matter devices) when no `wifi`, `openthread`, or `ethernet` component is configured.
 
@@ -92,9 +91,7 @@ esphome:
   name: matter-device
 
 esp32:
-  # The default toolchain in ESPHome is `esp-idf`. esphome-matter supports this
-  # toolchain starting at ESPHome version 2026.9.0. If you're still using an older
-  # version you need to set toolchain to platformio:
+  # ESPHome defaults to the `esp-idf` toolchain. To use PlatformIO, set:
   # toolchain: platformio
   variant: ESP32C6 # Set to your variant
   framework:

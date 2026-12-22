@@ -6,6 +6,7 @@ import esphome.final_validate as fv
 from esphome.components.esp32 import (
     add_idf_component,
     add_idf_sdkconfig_option,
+    require_certificate_bundle,
     require_vfs_select,
 )
 from esphome.const import (
@@ -37,8 +38,7 @@ CODEOWNERS = ["@DavidvtWout"]
 
 AUTO_LOAD = ["network"]
 
-MIN_ESPHOME_THREAD_VERSION = "2026.6.0"
-MIN_ESPHOME_IDF_TOOLCHAIN_VERSION = "2026.9.0"
+MIN_ESPHOME_VERSION = "2026.9.0"
 ESP_MATTER_VERSION = "1.6.0~2"
 
 # Matter spec section 5.1.7.1: these passcodes are explicitly forbidden.
@@ -160,11 +160,8 @@ CONFIG_SCHEMA = cv.All(
 
 
 def _final_validate(config: dict):
+    cv.validate_esphome_version(MIN_ESPHOME_VERSION)
     full_config = fv.full_config.get()
-    if "openthread" in full_config:
-        cv.validate_esphome_version(MIN_ESPHOME_THREAD_VERSION)
-    if CORE.using_toolchain_esp_idf:
-        cv.validate_esphome_version(MIN_ESPHOME_IDF_TOOLCHAIN_VERSION)
 
     network_config = full_config.get("network", {})
     if not network_config.get(CONF_ENABLE_IPV6, False):
@@ -178,20 +175,6 @@ def _final_validate(config: dict):
 
 
 FINAL_VALIDATE_SCHEMA = _final_validate
-
-
-# The esp32 component already sets board_build.cmake_extra_args at FINAL priority so we need
-# to set it after that to prevent this platformio option from being overwritten.
-# TODO: remove when esphome-matter requires ESPHome >=2026.9.0
-@coroutine_with_priority(CoroPriority.FINAL - 1)
-async def _set_executable_component_name():
-    # esp_matter's CMakeLists.txt defaults EXECUTABLE_COMPONENT_NAME to "main", but ESPHome names
-    # the app component "src".
-    if CORE.using_toolchain_platformio:
-        key = "board_build.cmake_extra_args"
-        value = CORE.platformio_options.get(key, "")
-        value += " -DEXECUTABLE_COMPONENT_NAME=src"
-        cg.add_platformio_option(key, value)
 
 
 @coroutine_with_priority(CoroPriority.NETWORK_SERVICES)
@@ -208,12 +191,16 @@ async def to_code(config: ConfigType):
 
     # esp_matter's CMakeLists.txt defaults EXECUTABLE_COMPONENT_NAME to "main", but ESPHome
     # names the app component "src".
-    try:
-        cg.add_cmake_arg("EXECUTABLE_COMPONENT_NAME", "src")
-    except AttributeError:
-        CORE.add_job(_set_executable_component_name)
+    cg.add_cmake_arg("EXECUTABLE_COMPONENT_NAME", "src")
 
+    # connectedhomeip uses mbedTLS HKDF-SHA256 to derive Matter keys.
     add_idf_sdkconfig_option("CONFIG_MBEDTLS_HKDF_C", True)
+
+    # I don't think this is actually needed. Only reason seems to be that esp_http_client is in esp-matter/CMakeLists.txt.
+    # TODO: remove esp_http_client from esp-matter/CMakeLists.txt?
+    require_certificate_bundle()
+
+    # TODO: remove this try-except when esphome-matter requires ESPHome >=2026.10.0
     try:
         from esphome.components.esp32 import require_mbedtls_tls_extras
 
@@ -224,14 +211,6 @@ async def to_code(config: ConfigType):
     except ImportError:
         # Older ESPHome does not trim CCM, nothing to request.
         pass
-    try:
-        from esphome.components.esp32 import require_certificate_bundle
-
-        # Supported from ESPHome 2026.9.0
-        require_certificate_bundle()
-    except ImportError:
-        # TODO: remove when esphome-matter requires ESPHome >=2026.9.0
-        add_idf_sdkconfig_option("CONFIG_MBEDTLS_CERTIFICATE_BUNDLE", True)
 
     if CONF_DISCRIMINATOR in config:
         cg.add_define("MATTER_DISCRIMINATOR", config[CONF_DISCRIMINATOR])
