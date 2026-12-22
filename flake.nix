@@ -47,6 +47,9 @@
       esphome-2026_11_3 =
         mkEsphomeOverride "esphome" "2026.11.3" "sha256-Dpcwsl1jL5xEO6DbEXox2DvwvWSKWv8MCpuc+yajNoc="
           { };
+      esphome-2026_12_2 =
+        mkEsphomeOverride "esphome" "2026.12.2" "sha256-TqDIf6k67a+pLG49af43Vsdskszh88I0m9yTcVBQYTs="
+          { };
 
       my-esphome =
         mkEsphomeOverride "DavidvtWout" "openthread-logging"
@@ -92,6 +95,7 @@
           (mkEsphomeCommand "2026.9.1" esphome-2026_9_1)
           (mkEsphomeCommand "2026.10.2" esphome-2026_10_2)
           (mkEsphomeCommand "2026.11.3" esphome-2026_11_3)
+          (mkEsphomeCommand "2026.12.2" esphome-2026_12_2)
           esptool
         ];
         shellHook = ''
