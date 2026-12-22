@@ -69,6 +69,23 @@ void report_light_state(uint16_t endpoint_id, const MatterLightState &state) {
   }
 }
 
+// The ESPHome color mode that shows only white at a color temperature. Keeps
+// the current mode if it already does. Returns UNKNOWN when the light has no
+// such mode, such as an RGBWW light without color_interlock.
+light::ColorMode white_color_mode(const light::LightTraits &traits,
+                                  light::ColorMode current) {
+  if (!(current & light::ColorCapability::RGB) &&
+      (current & (light::ColorCapability::COLOR_TEMPERATURE |
+                  light::ColorCapability::COLD_WARM_WHITE)))
+    return current;
+  for (auto mode : {light::ColorMode::COLOR_TEMPERATURE,
+                    light::ColorMode::COLD_WARM_WHITE}) {
+    if (traits.supports_color_mode(mode))
+      return mode;
+  }
+  return light::ColorMode::UNKNOWN;
+}
+
 // Removing the colour temperature capability from the ColorCapabilities
 // attribute is not according to Matter spec. But the Matter spec is stupid so
 // who cares...
@@ -296,11 +313,22 @@ void MatterLightMapping::apply_matter_state_(const MatterLightState &state) {
       changed = true;
     }
   }
-  if ((state.fields & MATTER_LIGHT_COLOR_TEMPERATURE) &&
-      std::fabs(current.get_color_temperature() - state.color_temperature) >=
-          0.5f) {
-    call.set_color_temperature(state.color_temperature);
-    changed = true;
+  if (state.fields & MATTER_LIGHT_COLOR_TEMPERATURE) {
+    // Matter's color temperature mode means white light. Setting only the
+    // color temperature keeps a current mode that also has RGB, so switch to a
+    // white-only mode explicitly.
+    auto current_mode = current.get_color_mode();
+    auto white_mode =
+        white_color_mode(this->light_->get_traits(), current_mode);
+    bool switch_mode =
+        white_mode != light::ColorMode::UNKNOWN && white_mode != current_mode;
+    if (switch_mode)
+      call.set_color_mode(white_mode);
+    if (switch_mode || std::fabs(current.get_color_temperature() -
+                                 state.color_temperature) >= 0.5f) {
+      call.set_color_temperature(state.color_temperature);
+      changed = true;
+    }
   }
   float red;
   float green;
