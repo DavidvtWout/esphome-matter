@@ -33,9 +33,10 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
+        # Keep roughly in sync with flake.nix
         esphome-version:
           - 2026.9.0
-          - 2026.10.2
+          - 2026.11.0
           - 2026.12.2
 
     steps:

@@ -35,26 +35,29 @@
           // extraOverrides
         );
 
-      esphome-2026_9_1 =
-        mkEsphomeOverride "esphome" "2026.9.1" "sha256-/sXrTLZidx+pEi0U47dPwReHqZjb/nDviAThLQCo0HY="
+      esphome-2026_9_0 =
+        mkEsphomeOverride "esphome" "2026.9.0" "sha256-480otd11EeHJXT6uhc5pBg5k+bjrrCUxD0+6ggLhqxk="
           { };
-      esphome-2026_10_2 =
-        mkEsphomeOverride "esphome" "2026.10.2" "sha256-DMz0dy8mYUglNP036EwVfPr6A0gIoA/YAk80+hhAwfM="
+      esphome-2026_10_0 =
+        mkEsphomeOverride "esphome" "2026.10.0" "sha256-0JCrry+AOLY5dmXJWrE5O7uCCDQk5/nKTKI3c+Hf69I="
           { };
-      esphome-2026_11_3 =
-        mkEsphomeOverride "esphome" "2026.11.3" "sha256-Dpcwsl1jL5xEO6DbEXox2DvwvWSKWv8MCpuc+yajNoc="
+      esphome-2026_11_0 =
+        mkEsphomeOverride "esphome" "2026.11.0" "sha256-JY7USkJL/+3yd+EE9atCgldrEFox8EZfDTrpKQ3X19w="
+          { };
+      esphome-2026_12_0 =
+        mkEsphomeOverride "esphome" "2026.12.0" "sha256-ndR8+ZS66vy2PpRgM26qjFcHHZvsyGFD0hp6p8qFqpw="
           { };
       esphome-2026_12_2 =
         mkEsphomeOverride "esphome" "2026.12.2" "sha256-TqDIf6k67a+pLG49af43Vsdskszh88I0m9yTcVBQYTs="
           { };
 
-      my-esphome =
-        mkEsphomeOverride "DavidvtWout" "openthread-logging"
-          "sha256-/sXrTLZidx+pEi0U47dPwReHqZjb/nDviAThLQCo0HY="
-          {
-            version = "2026.9.0-dev";
-            patches = [ ];
-          };
+      #  my-esphome =
+      #    mkEsphomeOverride "DavidvtWout" "openthread-logging"
+      #      "sha256-/sXrTLZidx+pEi0U47dPwReHqZjb/nDviAThLQCo0HY="
+      #      {
+      #        version = "2026.9.0-dev";
+      #        patches = [ ];
+      #      };
 
       mkEsphomeCommand =
         version: package:
@@ -87,11 +90,16 @@
       # Enter dev shell with `nix develop`
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
-          my-esphome
-          (mkEsphomeCommand "2026.9.1" esphome-2026_9_1)
-          (mkEsphomeCommand "2026.10.2" esphome-2026_10_2)
-          (mkEsphomeCommand "2026.11.3" esphome-2026_11_3)
+          # Latest esphome is the default:
+          esphome-2026_12_2
+          # The rest is available as esphome-2026.x.x:
+          # Keep these roughly in sync with the validate CI job.
+          (mkEsphomeCommand "2026.9.0" esphome-2026_9_0)
+          (mkEsphomeCommand "2026.10.0" esphome-2026_10_0)
+          (mkEsphomeCommand "2026.11.0" esphome-2026_11_0)
+          (mkEsphomeCommand "2026.12.0" esphome-2026_12_0)
           (mkEsphomeCommand "2026.12.2" esphome-2026_12_2)
+          # (mkEsphomeCommand "fork" my-esphome)
           esptool
         ];
         shellHook = ''

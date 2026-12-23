@@ -36,7 +36,7 @@ Keep changes small and reviewable, and split bigger ones into steps. See `CONTRI
 
 ## Commands
 
-CI installs ESPHome and pytest in a `.venv`, which the scripts in `tools/` prefer over whatever is on `PATH`. The Nix dev shell (`nix develop`) provides ESPHome but not pytest. Its plain `esphome` is a fork with extra OpenThread logging; releases are available as `esphome-<version>` (e.g. `esphome-2026.12.2`).
+CI installs ESPHome and pytest in a `.venv`, which the scripts in `tools/` prefer over whatever is on `PATH`. The Nix dev shell (`nix develop`) provides ESPHome but not pytest. Its plain `esphome` is the latest release; specific releases are available as `esphome-<version>` (e.g. `esphome-2026.12.2`).
 
 ```sh
 python -m venv .venv && .venv/bin/python -m pip install esphome==2026.12.2 pytest
