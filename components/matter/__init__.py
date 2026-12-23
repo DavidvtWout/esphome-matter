@@ -6,9 +6,12 @@ import esphome.final_validate as fv
 from esphome.components.esp32 import (
     add_idf_component,
     add_idf_sdkconfig_option,
+    get_esp32_variant,
     require_certificate_bundle,
     require_vfs_select,
 )
+from esphome.components.esp32_ble import NO_BLUETOOTH_VARIANTS
+from esphome.components.wifi import variant_has_wifi
 from esphome.const import (
     CONF_ENABLE_IPV6,
     CONF_ID,
@@ -153,11 +156,31 @@ def _final_validate(config: dict):
             "Please set `enable_ipv6: true` in the `network` configuration."
         )
 
+    # Without a configured network, the device must be commissioned over BLE.
+    if "wifi" not in full_config and "openthread" not in full_config:
+        variant = get_esp32_variant()
+        if variant in NO_BLUETOOTH_VARIANTS:
+            raise cv.Invalid(
+                f"BLE commissioning is not supported on {variant}. "
+                "Please configure `wifi` or `openthread`."
+            )
+
     # Should be done during validation instead of codegen to make sure an invalid config fails early.
     build_endpoints(config, full_config)
 
 
 FINAL_VALIDATE_SCHEMA = _final_validate
+
+
+# TODO: try to get variant_has_thread() into upstream esphome. It already has variant_has_wifi().
+def _variant_has_thread() -> bool:
+    from esphome.components.openthread import _validate_platform
+
+    try:
+        _validate_platform({})
+    except cv.Invalid:
+        return False
+    return True
 
 
 @coroutine_with_priority(CoroPriority.NETWORK_SERVICES)
@@ -208,11 +231,16 @@ async def to_code(config: ConfigType):
         cg.add_define("MATTER_PASSCODE", config[CONF_PASSCODE])
     _configure_basic_information(config)
 
+    # The 3 use_ bools only determine whether the esphome component is enabled in the yaml config.
     use_openthread = "openthread" in CORE.loaded_integrations
     use_wifi = "wifi" in CORE.loaded_integrations
     use_ethernet = "ethernet" in CORE.loaded_integrations
-    # has_connectivity determines whether the device should be commissioned over BLE or not.
-    has_connectivity = use_openthread or use_wifi  # or use_ethernet
+    # use_connectivity determines whether the device should be commissioned over BLE or not.
+    use_connectivity = use_openthread or use_wifi  # or use_ethernet
+
+    variant = get_esp32_variant()
+    thread_enabled = use_openthread or (not use_connectivity and _variant_has_thread())
+    wifi_enabled = use_wifi or (not use_connectivity and variant_has_wifi(variant))
 
     # ESPHome 2026.11+ disables IPv4 by default for Thread-only configs. If IPv4 support
     # isn't disabled in connectedhomeip too, the build fails.
@@ -223,13 +251,11 @@ async def to_code(config: ConfigType):
     add_idf_sdkconfig_option("CONFIG_USE_MINIMAL_MDNS", False)
 
     # CONFIG_ENABLE_MATTER_OVER_THREAD is enabled by default and must explicitly be disabled when not needed.
-    add_idf_sdkconfig_option(
-        "CONFIG_ENABLE_MATTER_OVER_THREAD", use_openthread or not has_connectivity
-    )
+    add_idf_sdkconfig_option("CONFIG_ENABLE_MATTER_OVER_THREAD", thread_enabled)
     if use_openthread:
         # Prevent esp-matter from trying to initialize another openthread stack.
         add_idf_sdkconfig_option("CONFIG_ESP_MATTER_ENABLE_OPENTHREAD", False)
-    if use_openthread or not has_connectivity:
+    if thread_enabled:
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_NUM_ADDRESSES", 6)
 
     if use_openthread or use_wifi:
@@ -239,9 +265,7 @@ async def to_code(config: ConfigType):
 
     add_idf_sdkconfig_option("CONFIG_ENABLE_WIFI_AP", False)
     # CONFIG_ENABLE_WIFI_STATION is enabled by default and must explicitly be disabled when not needed.
-    add_idf_sdkconfig_option(
-        "CONFIG_ENABLE_WIFI_STATION", use_wifi or not has_connectivity
-    )
+    add_idf_sdkconfig_option("CONFIG_ENABLE_WIFI_STATION", wifi_enabled)
     if use_wifi:
         cg.add_build_flag(
             "-Wl,--wrap=_ZN4chip11DeviceLayer23ConnectivityManagerImpl8InitWiFiEv"
@@ -257,18 +281,18 @@ async def to_code(config: ConfigType):
     add_idf_sdkconfig_option("CONFIG_ENABLE_ETHERNET_TELEMETRY", use_ethernet)
 
     # CONFIG_ENABLE_CHIPOBLE is enabled by default and must explicitly be disabled when not needed.
-    add_idf_sdkconfig_option("CONFIG_ENABLE_CHIPOBLE", not has_connectivity)
-    if not has_connectivity:
-        # If no network is configured, commissioning over the network isn't possible and esphome-matter must fall
-        # back to BlueTooth (BLE) commissioning (the default for most matter devices). In this mode, the device can be
-        # commissioned as matter-over-thread or matter-over-wifi device depending on the hardware capabilities of the
-        # device. If the device supports both, it can be commissioned in either mode.
+    add_idf_sdkconfig_option("CONFIG_ENABLE_CHIPOBLE", not use_connectivity)
 
-        # TODO: only enable if device supports it
-        add_idf_sdkconfig_option("CONFIG_OPENTHREAD_ENABLED", True)
-        add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CLI", False)
-        add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CONSOLE_ENABLE", False)
-        add_idf_sdkconfig_option("CONFIG_OPENTHREAD_SRP_CLIENT", True)
+    # If no network is configured, commissioning over the network isn't possible and esphome-matter must fall
+    # back to BlueTooth (BLE) commissioning (the default for most matter devices). In this mode, the device can be
+    # commissioned as matter-over-thread or matter-over-wifi device depending on the hardware capabilities of the
+    # device. If the device supports both, it can be commissioned in either mode.
+    if not use_connectivity:
+        if thread_enabled:
+            add_idf_sdkconfig_option("CONFIG_OPENTHREAD_ENABLED", True)
+            add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CLI", False)
+            add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CONSOLE_ENABLE", False)
+            add_idf_sdkconfig_option("CONFIG_OPENTHREAD_SRP_CLIENT", True)
 
         # TODO: use CORE.data?
         add_idf_sdkconfig_option("CONFIG_BT_ENABLED", True)
