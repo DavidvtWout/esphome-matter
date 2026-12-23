@@ -24,6 +24,9 @@
 #endif // USE_OPENTHREAD
 #include <crypto/CHIPCryptoPAL.h>
 #if CHIP_DEVICE_CONFIG_ENABLE_THREAD
+#ifdef CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
+#include <platform/ESP32/OpenthreadLauncher.h>
+#endif // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
 #include <platform/ESP32/ThreadStackManagerImpl.h>
 #endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD
 #include <lib/support/Base64.h>
@@ -357,6 +360,26 @@ void MatterComponent::setup() {
   }
 #endif // USE_OPENTHREAD
 
+#if CHIP_DEVICE_CONFIG_ENABLE_THREAD &&                                        \
+    defined(CONFIG_ESP_MATTER_ENABLE_OPENTHREAD)
+  // Without ESPHome's openthread component, connectedhomeip starts OpenThread
+  // itself and needs to know which radio and NVS partition to use.
+  esp_openthread_platform_config_t thread_config = {};
+  thread_config.radio_config.radio_mode = RADIO_MODE_NATIVE;
+  thread_config.host_config.host_connection_mode = HOST_CONNECTION_MODE_NONE;
+  // Same partition as ESPHome's openthread component, so the Thread network
+  // survives switching between the two.
+  thread_config.port_config.storage_partition_name = "nvs";
+  thread_config.port_config.netif_queue_size = 10;
+  thread_config.port_config.task_queue_size = 10;
+  if (set_openthread_platform_config(&thread_config) != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to configure OpenThread");
+    this->mark_failed();
+    return;
+  }
+#endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD &&
+       // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
+
   /* Matter start */
   esp_err_t err = esp_matter::start(event_callback);
   if (err != ESP_OK) {
@@ -411,12 +434,12 @@ void MatterComponent::generate_commissioning_codes_() {
   payload.vendorID = CHIP_DEVICE_CONFIG_DEVICE_VENDOR_ID;
   payload.productID = CHIP_DEVICE_CONFIG_DEVICE_PRODUCT_ID;
   payload.commissioningFlow = chip::CommissioningFlow::kStandard;
-#if defined(USE_OPENTHREAD) || defined(USE_WIFI) || defined(USE_ETHERNET)
+#ifdef CONFIG_ENABLE_CHIPOBLE
+  payload.rendezvousInformation.SetValue(chip::RendezvousInformationFlag::kBLE);
+#else
   payload.rendezvousInformation.SetValue(
       chip::RendezvousInformationFlag::kOnNetwork);
-#else
-  payload.rendezvousInformation.SetValue(chip::RendezvousInformationFlag::kBLE);
-#endif // defined(USE_OPENTHREAD) || defined(USE_WIFI) || defined(USE_ETHERNET)
+#endif // CONFIG_ENABLE_CHIPOBLE
   payload.discriminator.SetLongValue(this->discriminator_);
   payload.setUpPINCode = this->passcode_;
 
