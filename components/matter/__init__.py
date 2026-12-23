@@ -17,6 +17,7 @@ from esphome.const import (
 from esphome.core import CORE, HexInt
 from esphome.coroutine import CoroPriority, coroutine_with_priority
 from esphome.helpers import cpp_string_escape, write_file_if_changed
+from esphome.loader import get_component
 from esphome.types import ConfigType
 
 from .actions import register_bound_command_actions
@@ -173,6 +174,9 @@ FINAL_VALIDATE_SCHEMA = _final_validate
 
 @coroutine_with_priority(CoroPriority.NETWORK_SERVICES)
 async def to_code(config: ConfigType):
+    # Make ESPHome also copy the C++ files in subdirectories like entities/ and overrides/.
+    get_component("matter").recursive_sources = True
+
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
