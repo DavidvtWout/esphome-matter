@@ -855,6 +855,25 @@ def apply_command_overrides(commands: dict, overrides: dict) -> None:
                     args_by_name[arg_name].update(arg_override)
 
 
+def apply_attribute_overrides(clusters: dict, overrides: dict) -> None:
+    clusters_by_name = {cluster["name"]: cluster for cluster in clusters.values()}
+    for cluster_name, cluster_overrides in overrides.items():
+        if cluster_name not in clusters_by_name:
+            raise ValueError(f"Unknown attribute override cluster: {cluster_name}")
+
+        attributes = clusters_by_name[cluster_name].get("attributes", {})
+        attributes_by_name = {
+            attribute.get("name", attribute.get("define")): attribute
+            for attribute in attributes.values()
+        }
+        for attribute_name, attribute_override in cluster_overrides.items():
+            if attribute_name not in attributes_by_name:
+                raise ValueError(
+                    f"Unknown attribute override: {cluster_name}.{attribute_name}"
+                )
+            attributes_by_name[attribute_name].update(attribute_override)
+
+
 def apply_cluster_overrides(
     clusters: dict[str, dict], overrides: dict[str, dict]
 ) -> None:
@@ -889,6 +908,143 @@ def apply_cluster_overrides(
         )
 
 
+def find_connectedhomeip_source(data_model_path: Path) -> Path:
+    for path in (data_model_path, *data_model_path.parents):
+        if (path / "src" / "app" / "clusters").is_dir():
+            return path
+    raise ValueError(
+        f"Could not find the connectedhomeip source root from {data_model_path}"
+    )
+
+
+def read_code_driven_clusters(connectedhomeip_source: Path) -> set[str]:
+    config = (
+        connectedhomeip_source
+        / "src"
+        / "app"
+        / "common"
+        / "templates"
+        / "config-data.yaml"
+    ).read_text()
+    section = re.search(
+        r"^CodeDrivenClusters:\s*\n(?P<body>(?:^[ \t].*\n?)*)",
+        config,
+        re.MULTILINE,
+    )
+    if section is None:
+        raise ValueError("Could not find CodeDrivenClusters in config-data.yaml")
+    return set(re.findall(r"^\s+-\s+(.+?)\s*$", section["body"], re.MULTILINE))
+
+
+def add_code_driven_attributes(
+    clusters: dict[str, dict], connectedhomeip_source: Path
+) -> None:
+    code_driven_clusters = read_code_driven_clusters(connectedhomeip_source)
+    for cluster in clusters.values():
+        if cluster["name"] not in code_driven_clusters:
+            continue
+        for attribute in cluster.get("attributes", {}).values():
+            attribute["code_driven"] = True
+
+
+def add_chip_attribute_setters(
+    clusters: dict[str, dict], connectedhomeip_source: Path
+) -> None:
+    header_cache: dict[Path, str | None] = {}
+    for cluster in clusters.values():
+        include = cluster.get("chip_include")
+        if "chip_include" not in cluster:
+            cluster_path = camel_case_to_snake_case(
+                camel_case(cluster["name"])
+            ).replace("_", "-")
+            cluster_class = f"{camel_case(cluster['name'])}Cluster"
+            include = f"#include <app/clusters/{cluster_path}-server/{cluster_class}.h>"
+        if include is None:
+            continue
+        match = re.fullmatch(r"#include <(.+)>", include)
+        if match is None:
+            raise ValueError(f"Invalid CHIP include: {include}")
+
+        header = connectedhomeip_source / "src" / match[1]
+        if header not in header_cache:
+            header_cache[header] = header.read_text() if header.is_file() else None
+        contents = header_cache[header]
+        if contents is None:
+            continue
+
+        for attribute in cluster.get("attributes", {}).values():
+            name = attribute.get("name", attribute.get("define"))
+            if name is None:
+                continue
+            setter = f"Set{name}"
+            if re.search(rf"\b{re.escape(setter)}\s*\(", contents):
+                attribute["chip_setter"] = setter
+
+
+def find_esp_matter_source(connectedhomeip_source: Path) -> Path:
+    candidates = (
+        connectedhomeip_source.parent / "esp-matter",
+        Path(__file__).resolve().parents[2] / "esp-matter",
+    )
+    for path in candidates:
+        if (path / "components" / "esp_matter" / "data_model").is_dir():
+            return path
+    raise ValueError("Could not find the esp-matter source root")
+
+
+def add_espm_config_attributes(
+    clusters: dict[str, dict], esp_matter_source: Path
+) -> None:
+    generated_clusters = (
+        esp_matter_source
+        / "components"
+        / "esp_matter"
+        / "data_model"
+        / "generated"
+        / "clusters"
+    )
+    for cluster in clusters.values():
+        namespace = cluster.get("esp_matter_namespace", cluster_key(cluster["name"]))
+        source = generated_clusters / namespace / f"{namespace}.cpp"
+        if not source.is_file():
+            continue
+        contents = source.read_text()
+
+        for attribute in cluster.get("attributes", {}).values():
+            name = attribute.get("name", attribute.get("define"))
+            if name is None:
+                continue
+            creator = f"create_{camel_case_to_snake_case(name)}"
+            function = re.search(
+                rf"attribute_t\s*\*{re.escape(creator)}\s*\([^)]*\)\s*\{{(.*?)\n\}}",
+                contents,
+                re.DOTALL,
+            )
+            if function is None:
+                continue
+            create_call = re.search(
+                r"esp_matter::attribute::create\s*\([^;]+\);",
+                function[1],
+                re.DOTALL,
+            )
+            if create_call is None:
+                continue
+            internally_managed = "ATTRIBUTE_FLAG_MANAGED_INTERNALLY" in create_call[0]
+            attribute["espm_volatile"] = (
+                "ATTRIBUTE_FLAG_NONVOLATILE" not in create_call[0]
+            )
+            attribute["espm_internal"] = internally_managed
+            if not internally_managed:
+                config = re.search(
+                    rf"\b{re.escape(creator)}\s*\(\s*cluster\s*,\s*config->(\w+)\s*\)",
+                    contents,
+                )
+                if config is not None:
+                    attribute["espm_config"] = config[1]
+                else:
+                    attribute["espm_create"] = creator
+
+
 def post_process_clusters(
     raw_clusters: list[Cluster], commands: dict, events: dict
 ) -> dict[str, dict]:
@@ -920,6 +1076,7 @@ def post_process_clusters(
                     "define": attr.define,
                     "name": attr.name,
                     "type": attr.type,
+                    "nullable": True if attr.is_nullable else None,
                     "server": True if attr.side in ("server", "either") else None,
                     "client": True if attr.side in ("client", "either") else None,
                     "min": attr.min,
@@ -1411,6 +1568,11 @@ def parse_args() -> argparse.Namespace:
         default=Path("../components/matter/data_model"),
         help=f"output path",
     )
+    parser.add_argument(
+        "--esp-matter-path",
+        type=Path,
+        help="path to the esp-matter source root",
+    )
     return parser.parse_args()
 
 
@@ -1446,6 +1608,18 @@ def main():
     with open(args.output_path / "overrides" / "clusters.json") as file:
         cluster_overrides = json.load(file)
     apply_cluster_overrides(clusters, cluster_overrides)
+    with open(args.output_path / "overrides" / "attributes.json") as file:
+        attribute_overrides = json.load(file)
+    apply_attribute_overrides(clusters, attribute_overrides)
+    connectedhomeip_source = find_connectedhomeip_source(args.data_model_path.resolve())
+    add_code_driven_attributes(clusters, connectedhomeip_source)
+    add_chip_attribute_setters(clusters, connectedhomeip_source)
+    esp_matter_source = (
+        args.esp_matter_path.resolve()
+        if args.esp_matter_path is not None
+        else find_esp_matter_source(connectedhomeip_source)
+    )
+    add_espm_config_attributes(clusters, esp_matter_source)
 
     with open(args.output_path / "device_types.json", "w") as file:
         json.dump(device_types, file, indent=2)

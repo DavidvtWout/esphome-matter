@@ -79,28 +79,16 @@ public:
 #ifdef USE_SENSOR
   void register_sensor_attribute(sensor::Sensor *sensor, uint16_t endpoint_id,
                                  uint32_t cluster_id, uint32_t attribute_id,
-                                 SensorValueConverter converter);
-
-  template <
-      typename ClusterT, typename ValueT,
-      CHIP_ERROR (ClusterT::*Setter)(chip::app::DataModel::Nullable<ValueT>)>
-  void register_code_driven_sensor_attribute(sensor::Sensor *sensor,
-                                             uint16_t endpoint_id,
-                                             uint32_t cluster_id,
-                                             uint32_t attribute_id,
-                                             SensorValueConverter converter) {
-    this->mappings_.push_back(new MatterSensorAttributeMapping(
-        sensor, endpoint_id, cluster_id, attribute_id, converter,
-        update_code_driven_sensor_attribute<ClusterT, ValueT, Setter>));
-  }
+                                 SensorValueConverter converter,
+                                 SensorAttributeUpdater updater);
 #endif // USE_SENSOR
 #ifdef USE_BINARY_SENSOR
-  void
-  register_binary_sensor_attribute(binary_sensor::BinarySensor *sensor,
-                                   uint16_t endpoint_id, uint32_t cluster_id,
-                                   uint32_t attribute_id,
-                                   BinarySensorValueConverter converter,
-                                   SensorAttributeUpdater updater = nullptr);
+  void register_binary_sensor_attribute(binary_sensor::BinarySensor *sensor,
+                                        uint16_t endpoint_id,
+                                        uint32_t cluster_id,
+                                        uint32_t attribute_id,
+                                        BinarySensorValueConverter converter,
+                                        SensorAttributeUpdater updater);
 #endif // USE_BINARY_SENSOR
 
   // Public wrapper around the protected Component scheduler; used by the
@@ -140,7 +128,7 @@ template <typename... Ts>
 class MatterFactoryResetAction : public Action<Ts...>,
                                  public Parented<MatterComponent> {
 public:
-  void play(Ts... x) override { this->parent_->factory_reset(); }
+  void play(const Ts &...x) override { this->parent_->factory_reset(); }
 };
 
 } // namespace esphome::matter

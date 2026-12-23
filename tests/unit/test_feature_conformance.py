@@ -59,7 +59,7 @@ def test_Endpoint_feature_registration() -> None:
     }
 
     # "simulate" an esphome var with MockObj.
-    asyncio.run(endpoint.register(cg.MockObj("matter", "->")))
+    asyncio.run(endpoint.to_code(cg.MockObj("matter", "->")))
 
     # momentary_switch is a "choice" feature and must be added to the feature_flags of the device config.
     assert (

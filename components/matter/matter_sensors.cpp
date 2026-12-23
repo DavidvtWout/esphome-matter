@@ -5,7 +5,6 @@
 #include "esphome/core/log.h"
 #include "matter_component.h"
 
-#include <app/clusters/boolean-state-server/BooleanStateCluster.h>
 #include <platform/CHIPDeviceLayer.h>
 
 #include <cinttypes>
@@ -27,29 +26,14 @@ struct AttributeUpdate {
 
 void update_attribute_on_matter_thread(intptr_t context) {
   auto *update = reinterpret_cast<AttributeUpdate *>(context);
-  if (update->updater != nullptr) {
-    CHIP_ERROR err =
-        update->updater(update->endpoint_id, update->cluster_id, update->value);
-    if (err != CHIP_NO_ERROR) {
-      ESP_LOGE(TAG,
-               "Failed to update attribute 0x%08" PRIX32
-               " on cluster 0x%08" PRIX32 ", endpoint %u: %s",
-               update->attribute_id, update->cluster_id, update->endpoint_id,
-               err.AsString());
-    }
-    delete update;
-    return;
-  }
-
-  esp_err_t err =
-      esp_matter::attribute::update(update->endpoint_id, update->cluster_id,
-                                    update->attribute_id, &update->value);
-  if (err != ESP_OK) {
+  CHIP_ERROR err = update->updater(update->endpoint_id, update->cluster_id,
+                                   update->attribute_id, update->value);
+  if (err != CHIP_NO_ERROR) {
     ESP_LOGE(TAG,
              "Failed to update attribute 0x%08" PRIX32
              " on cluster 0x%08" PRIX32 ", endpoint %u: %s",
              update->attribute_id, update->cluster_id, update->endpoint_id,
-             esp_err_to_name(err));
+             err.AsString());
   }
   delete update;
 }
@@ -57,7 +41,7 @@ void update_attribute_on_matter_thread(intptr_t context) {
 void update_attribute(uint16_t endpoint_id, uint32_t cluster_id,
                       uint32_t attribute_id,
                       esp_matter_attr_val_t attribute_value,
-                      SensorAttributeUpdater updater = nullptr) {
+                      SensorAttributeUpdater updater) {
   auto *update = new AttributeUpdate{endpoint_id, cluster_id, attribute_id,
                                      attribute_value, updater};
   CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(
@@ -74,9 +58,10 @@ void update_attribute(uint16_t endpoint_id, uint32_t cluster_id,
 #ifdef USE_SENSOR
 void MatterComponent::register_sensor_attribute(
     sensor::Sensor *sensor, uint16_t endpoint_id, uint32_t cluster_id,
-    uint32_t attribute_id, SensorValueConverter converter) {
+    uint32_t attribute_id, SensorValueConverter converter,
+    SensorAttributeUpdater updater) {
   this->mappings_.push_back(new MatterSensorAttributeMapping(
-      sensor, endpoint_id, cluster_id, attribute_id, converter));
+      sensor, endpoint_id, cluster_id, attribute_id, converter, updater));
 }
 
 MatterSensorAttributeMapping::MatterSensorAttributeMapping(
@@ -103,20 +88,6 @@ void MatterSensorAttributeMapping::publish_(float value) {
 #endif // USE_SENSOR
 
 #ifdef USE_BINARY_SENSOR
-CHIP_ERROR update_boolean_state_attribute(uint16_t endpoint_id,
-                                          uint32_t cluster_id,
-                                          esp_matter_attr_val_t value) {
-  auto *server =
-      esp_matter::data_model::provider::get_instance().registry().Get(
-          {endpoint_id, cluster_id});
-  if (server == nullptr)
-    return CHIP_ERROR_NOT_FOUND;
-
-  static_cast<chip::app::Clusters::BooleanStateCluster *>(server)
-      ->SetStateValue(value.val.b);
-  return CHIP_NO_ERROR;
-}
-
 void MatterComponent::register_binary_sensor_attribute(
     binary_sensor::BinarySensor *sensor, uint16_t endpoint_id,
     uint32_t cluster_id, uint32_t attribute_id,

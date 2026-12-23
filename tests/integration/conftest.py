@@ -115,7 +115,9 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
     parameter, entity = matrix_item
     column = report.nodeid.split("::")[-1].split("[")[0].removeprefix("test_")
-    _matrix_rows[parameter][entity][column] = result
+    _matrix_rows[parameter][entity][column] = (
+        _matrix_rows[parameter][entity].get(column, "") + result
+    )
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -146,18 +148,20 @@ def pytest_terminal_summary(terminalreporter) -> None:
         for entity, results in rows.items():
             terminalreporter.write(f"{entity:<{name_width}}  ")
             for column in columns:
-                result = results.get(column, "?")
-                markup = {
-                    ".": {"green": True},
-                    "a": {"yellow": True},
-                    "F": {"red": True, "bold": True},
-                    "E": {"red": True, "bold": True},
-                    "x": {"yellow": True},
-                    "X": {"yellow": True},
-                    "s": {"yellow": True},
-                    "?": {"yellow": True},
-                }[result]
-                terminalreporter.write("." if result == "a" else result, **markup)
+                if column == "cluster_attribute_has_chip_setter":
+                    terminalreporter.write(" ")
+                for result in results.get(column, "?"):
+                    markup = {
+                        ".": {"green": True},
+                        "a": {"yellow": True},
+                        "F": {"red": True, "bold": True},
+                        "E": {"red": True, "bold": True},
+                        "x": {"yellow": True},
+                        "X": {"yellow": True},
+                        "s": {"yellow": True},
+                        "?": {"yellow": True},
+                    }[result]
+                    terminalreporter.write("." if result == "a" else result, **markup)
             terminalreporter.write_line("")
         terminalreporter.write_line("")
 
@@ -196,6 +200,20 @@ def esp_matter_source() -> Path:
         ), "This test currently expects esp-matter's legacy data model"
 
     return component_path
+
+
+@pytest.fixture(scope="session")
+def connectedhomeip_source() -> Path:
+    source = Path(
+        os.environ.get(
+            "CONNECTEDHOMEIP_SOURCE",
+            REPO_DIR.parent / "connectedhomeip",
+        )
+    )
+    assert (
+        source / "src" / "app" / "common" / "templates" / "config-data.yaml"
+    ).is_file(), f"Invalid CONNECTEDHOMEIP_SOURCE: {source}"
+    return source
 
 
 @pytest.fixture(scope="session")

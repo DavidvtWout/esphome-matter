@@ -11,88 +11,36 @@
 
 static const char *const TAG = "matter";
 
+/*
+Attributes can't be updated in a fully generalized way. There is
+esp_matter::attribute::report() which seems like a fully generalized function
+because it takes an endpoint, cluster and attribute ID and a value. This calls
+the underlying esp_matter::attribute::set_val(), but this fails with
+ESP_ERR_NOT_SUPPORTED in many cases.
+*/
+
 namespace esphome::matter {
 
 void defer_to_main_loop(MatterComponent *component, std::function<void()> &&f) {
   component->defer_to_main_loop(std::move(f));
 }
 
+CHIP_ERROR set_legacy_attribute(uint16_t endpoint_id, uint32_t cluster_id,
+                                uint32_t attribute_id,
+                                const esp_matter_attr_val_t &value) {
+  auto mutable_value = value;
+  esp_err_t err = esp_matter::attribute::report(endpoint_id, cluster_id,
+                                                attribute_id, &mutable_value);
+  return err == ESP_OK ? CHIP_NO_ERROR : CHIP_ERROR_INTERNAL;
+}
+
 namespace {
-
-struct ActiveAttributeDispatch {
-  bool active{false};
-  uint16_t endpoint_id{0};
-  uint32_t cluster_id{0};
-  uint32_t attribute_id{0};
-};
-
-ActiveAttributeDispatch active_attribute_dispatch;
-
-bool is_attribute_update_echo(uint16_t endpoint_id, uint32_t cluster_id,
-                              uint32_t attribute_id) {
-  return active_attribute_dispatch.active &&
-         active_attribute_dispatch.endpoint_id == endpoint_id &&
-         active_attribute_dispatch.cluster_id == cluster_id &&
-         active_attribute_dispatch.attribute_id == attribute_id;
-}
-
-std::string format_attribute_value(const esp_matter_attr_val_t &value) {
-  if (value.is_null())
-    return "null";
-
-  switch (value.get_base_type()) {
-  case ESP_MATTER_VAL_TYPE_BOOLEAN:
-    return value.val.b ? "true" : "false";
-  case ESP_MATTER_VAL_TYPE_FLOAT:
-    return std::to_string(value.val.f);
-  case ESP_MATTER_VAL_TYPE_INT8:
-    return std::to_string(value.val.i8);
-  case ESP_MATTER_VAL_TYPE_INT16:
-    return std::to_string(value.val.i16);
-  case ESP_MATTER_VAL_TYPE_INT32:
-    return std::to_string(value.val.i32);
-  case ESP_MATTER_VAL_TYPE_INT64:
-    return std::to_string(value.val.i64);
-  case ESP_MATTER_VAL_TYPE_UINT8:
-  case ESP_MATTER_VAL_TYPE_ENUM8:
-  case ESP_MATTER_VAL_TYPE_BITMAP8:
-    return std::to_string(value.val.u8);
-  case ESP_MATTER_VAL_TYPE_UINT16:
-  case ESP_MATTER_VAL_TYPE_ENUM16:
-  case ESP_MATTER_VAL_TYPE_BITMAP16:
-    return std::to_string(value.val.u16);
-  case ESP_MATTER_VAL_TYPE_UINT32:
-  case ESP_MATTER_VAL_TYPE_BITMAP32:
-    return std::to_string(value.val.u32);
-  case ESP_MATTER_VAL_TYPE_UINT64:
-    return std::to_string(value.val.u64);
-  case ESP_MATTER_VAL_TYPE_CHAR_STRING:
-  case ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING:
-    return '"' +
-           std::string(reinterpret_cast<const char *>(value.val.a.b),
-                       value.val.a.s) +
-           '"';
-  case ESP_MATTER_VAL_TYPE_ARRAY:
-    return "<array, " + std::to_string(value.val.a.s) + " bytes>";
-  case ESP_MATTER_VAL_TYPE_OCTET_STRING:
-  case ESP_MATTER_VAL_TYPE_LONG_OCTET_STRING:
-    return "<octet string, " + std::to_string(value.val.a.s) + " bytes>";
-  default:
-    return "<unsupported>";
-  }
-}
-
-struct AttributeActionUpdate {
-  uint16_t endpoint_id;
-  uint32_t cluster_id;
-  uint32_t attribute_id;
-  MatterAttributeValue value;
-};
 
 void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
                                           uint32_t cluster_id,
                                           uint32_t attribute_id,
-                                          const MatterAttributeValue &value) {
+                                          const MatterAttributeValue &value,
+                                          MatterAttributeSetter setter) {
   esp_matter_val_type_t type = esp_matter::attribute::get_val_type(
       endpoint_id, cluster_id, attribute_id);
   if (type == ESP_MATTER_VAL_TYPE_INVALID) {
@@ -105,23 +53,37 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
 
   esp_matter_attr_val_t attribute_value;
   attribute_value.type = type;
+  auto log_type_mismatch = [&]() {
+    ESP_LOGW(TAG,
+             "Cannot set attribute due to a value type mismatch: endpoint=%u "
+             "cluster=0x%08" PRIx32 " attribute=0x%08" PRIx32
+             " esp-matter-type=%u value-variant=%u",
+             endpoint_id, cluster_id, attribute_id, static_cast<unsigned>(type),
+             static_cast<unsigned>(value.index()));
+  };
   switch (attribute_value.get_base_type()) {
   case ESP_MATTER_VAL_TYPE_BOOLEAN:
-    if (!std::holds_alternative<bool>(value))
+    if (!std::holds_alternative<bool>(value)) {
+      log_type_mismatch();
       return;
+    }
     attribute_value.val.b = std::get<bool>(value);
     break;
   case ESP_MATTER_VAL_TYPE_FLOAT:
-    if (!std::holds_alternative<float>(value))
+    if (!std::holds_alternative<float>(value)) {
+      log_type_mismatch();
       return;
+    }
     attribute_value.val.f = std::get<float>(value);
     break;
   case ESP_MATTER_VAL_TYPE_INT8:
   case ESP_MATTER_VAL_TYPE_INT16:
   case ESP_MATTER_VAL_TYPE_INT32:
   case ESP_MATTER_VAL_TYPE_INT64: {
-    if (!std::holds_alternative<int64_t>(value))
+    if (!std::holds_alternative<int64_t>(value)) {
+      log_type_mismatch();
       return;
+    }
     int64_t number = std::get<int64_t>(value);
     if (attribute_value.get_base_type() == ESP_MATTER_VAL_TYPE_INT8)
       attribute_value.val.i8 = static_cast<int8_t>(number);
@@ -142,8 +104,10 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
   case ESP_MATTER_VAL_TYPE_UINT32:
   case ESP_MATTER_VAL_TYPE_BITMAP32:
   case ESP_MATTER_VAL_TYPE_UINT64: {
-    if (!std::holds_alternative<uint64_t>(value))
+    if (!std::holds_alternative<uint64_t>(value)) {
+      log_type_mismatch();
       return;
+    }
     uint64_t number = std::get<uint64_t>(value);
     auto base_type = attribute_value.get_base_type();
     if (base_type == ESP_MATTER_VAL_TYPE_UINT8 ||
@@ -163,8 +127,10 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
   }
   case ESP_MATTER_VAL_TYPE_CHAR_STRING:
   case ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING: {
-    if (!std::holds_alternative<std::string>(value))
+    if (!std::holds_alternative<std::string>(value)) {
+      log_type_mismatch();
       return;
+    }
     const auto &string_value = std::get<std::string>(value);
     attribute_value.val.a.b =
         reinterpret_cast<uint8_t *>(const_cast<char *>(string_value.data()));
@@ -185,54 +151,41 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id,
     return;
   }
 
-  esp_err_t err = esp_matter::attribute::update(endpoint_id, cluster_id,
-                                                attribute_id, &attribute_value);
-  if (err != ESP_OK) {
+  CHIP_ERROR err =
+      setter(endpoint_id, cluster_id, attribute_id, attribute_value);
+  if (err != CHIP_NO_ERROR) {
     ESP_LOGE(TAG,
              "Failed to set attribute: endpoint=%u cluster=0x%08" PRIx32
              " attribute=0x%08" PRIx32 ": %s",
-             endpoint_id, cluster_id, attribute_id, esp_err_to_name(err));
+             endpoint_id, cluster_id, attribute_id, err.AsString());
   }
-}
-
-void update_attribute_action_on_matter_thread(intptr_t context) {
-  auto *update = reinterpret_cast<AttributeActionUpdate *>(context);
-  set_attribute_value_on_matter_thread(update->endpoint_id, update->cluster_id,
-                                       update->attribute_id, update->value);
-  delete update;
 }
 
 } // namespace
 
-MatterAttributeDispatchGuard::MatterAttributeDispatchGuard(
-    uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_id)
-    : previous_active_(active_attribute_dispatch.active),
-      previous_endpoint_id_(active_attribute_dispatch.endpoint_id),
-      previous_cluster_id_(active_attribute_dispatch.cluster_id),
-      previous_attribute_id_(active_attribute_dispatch.attribute_id) {
-  active_attribute_dispatch = {true, endpoint_id, cluster_id, attribute_id};
-}
-
-MatterAttributeDispatchGuard::~MatterAttributeDispatchGuard() {
-  active_attribute_dispatch = {
-      this->previous_active_, this->previous_endpoint_id_,
-      this->previous_cluster_id_, this->previous_attribute_id_};
-}
-
 void set_attribute_value(uint16_t endpoint_id, uint32_t cluster_id,
-                         uint32_t attribute_id, MatterAttributeValue value) {
-  if (is_attribute_update_echo(endpoint_id, cluster_id, attribute_id))
-    return;
-
-  auto *update = new AttributeActionUpdate{endpoint_id, cluster_id,
-                                           attribute_id, std::move(value)};
-  CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(
-      update_attribute_action_on_matter_thread,
-      reinterpret_cast<intptr_t>(update));
+                         uint32_t attribute_id, MatterAttributeValue value,
+                         MatterAttributeSetter setter) {
+  ESP_LOGI(TAG,
+           "Scheduling set_attribute: endpoint=%u cluster=0x%08" PRIx32
+           " attribute=0x%08" PRIx32 " value-variant=%u",
+           endpoint_id, cluster_id, attribute_id,
+           static_cast<unsigned>(value.index()));
+  auto *action = new auto([endpoint_id, cluster_id, attribute_id,
+                           value = std::move(value), setter]() {
+    set_attribute_value_on_matter_thread(endpoint_id, cluster_id, attribute_id,
+                                         value, setter);
+  });
+  CHIP_ERROR err = chip::DeviceLayer::SystemLayer().ScheduleLambda([action]() {
+    (*action)();
+    delete action;
+  });
   if (err != CHIP_NO_ERROR) {
     ESP_LOGE(TAG, "Failed to schedule Matter attribute update: %s",
              err.AsString());
-    delete update;
+    delete action;
+  } else {
+    ESP_LOGI(TAG, "Scheduled set_attribute on the Matter thread");
   }
 }
 
@@ -288,12 +241,6 @@ endpoint_attribute_update_cb(esp_matter::attribute::callback_type_t type,
   if (type != esp_matter::attribute::POST_UPDATE ||
       global_matter_component == nullptr || val == nullptr)
     return ESP_OK;
-
-  const std::string value = format_attribute_value(*val);
-  ESP_LOGV(TAG,
-           "Attribute update: endpoint=%u, cluster=0x%08" PRIx32
-           ", attribute=0x%08" PRIx32 ", value=%s",
-           endpoint_id, cluster_id, attribute_id, value.c_str());
 
   global_matter_component->dispatch_attribute_update(endpoint_id, cluster_id,
                                                      attribute_id, *val);

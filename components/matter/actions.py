@@ -16,10 +16,11 @@ from esphome.core import CORE, ID
 from esphome.types import ConfigType
 
 from .const import *
-from .data_model.attributes import Attribute, attribute_value_type
 from .data_model.clusters import (
     CLUSTERS,
     CLUSTERS_BY_CONF_KEY,
+    CLUSTERS_BY_ID,
+    Attribute,
     Cluster,
 )
 from .data_model.commands import Command
@@ -55,18 +56,22 @@ async def matter_factory_reset_to_code(config, action_id, template_arg, args):
 
 
 def get_attribute_from_config(config: Mapping) -> tuple[Cluster, Attribute]:
-    cluster = CLUSTERS_BY_CONF_KEY.get(config[CONF_CLUSTER])
+    """config is a matter.set_attribute config section."""
+    cluster_key = config[CONF_CLUSTER]
+    attribute_key = config[CONF_ATTRIBUTE]
+    if isinstance(cluster_key, int):
+        cluster = CLUSTERS_BY_ID.get(cluster_key)
+    else:
+        cluster = CLUSTERS_BY_CONF_KEY.get(cluster_key)
     if cluster is None:
-        raise cv.Invalid(f"Unknown Matter cluster {config[CONF_CLUSTER]}")
-    attribute = cluster.get_attribute(config[CONF_ATTRIBUTE])
+        raise cv.Invalid(f"Unknown Matter cluster {cluster_key}")
+    attribute = cluster.get_attribute(attribute_key)
     if attribute is None:
-        raise cv.Invalid(
-            f"Unknown Matter attribute {config[CONF_CLUSTER]}.{config[CONF_ATTRIBUTE]}"
-        )
+        raise cv.Invalid(f"Unknown Matter attribute {cluster_key}.{attribute_key}")
     return cluster, attribute
 
 
-def _normalize_set_attribute(config):
+def _normalize_attribute_path(config):
     if CONF_PATH in config:
         parts = config.pop(CONF_PATH).split(".")
         if len(parts) != 3 or not all(parts):
@@ -83,7 +88,7 @@ def _normalize_set_attribute(config):
 
 def _validate_set_attribute(config):
     _, attribute = get_attribute_from_config(config)
-    if attribute_value_type(attribute) is None:
+    if attribute.value_type() is None:
         raise cv.Invalid(
             f"Matter attribute {config[CONF_CLUSTER]}.{config[CONF_ATTRIBUTE]} "
             "does not have a supported scalar type"
@@ -100,16 +105,21 @@ def _validate_set_attribute(config):
                 cv.Inclusive(CONF_ENDPOINT, "explicit_attribute_path"): cv.Any(
                     cv.use_id(MatterEndpointRef), cv.uint16_t
                 ),
-                cv.Inclusive(CONF_CLUSTER, "explicit_attribute_path"): cv.string_strict,
-                cv.Inclusive(
-                    CONF_ATTRIBUTE, "explicit_attribute_path"
-                ): cv.string_strict,
+                cv.Inclusive(CONF_CLUSTER, "explicit_attribute_path"): cv.Any(
+                    cv.string_strict,
+                    cv.uint16_t,
+                ),
+                cv.Inclusive(CONF_ATTRIBUTE, "explicit_attribute_path"): cv.Any(
+                    cv.string_strict,
+                    cv.uint16_t,
+                ),
                 cv.Optional(CONF_PATH): cv.string_strict,
+                # TODO: support structs and arrays
                 cv.Required(CONF_VALUE): cv.templatable(lambda value: value),
             }
         ),
         cv.has_exactly_one_key(CONF_PATH, CONF_ENDPOINT),
-        _normalize_set_attribute,
+        _normalize_attribute_path,
         _validate_set_attribute,
     ),
     synchronous=True,
@@ -118,12 +128,13 @@ async def matter_set_attribute_to_code(
     config: ConfigType, action_id: ID, template_arg, args
 ):
     cluster, attribute = get_attribute_from_config(config)
-    value_type = attribute_value_type(attribute)
+    value_type = attribute.value_type()
     action_template_arg = cg.TemplateArguments(value_type, *template_arg)
     var = cg.new_Pvariable(action_id, action_template_arg)
     cg.add(var.set_endpoint_id(_resolve_endpoint_id(config[CONF_ENDPOINT])))
     cg.add(var.set_cluster_id(cluster.id))
     cg.add(var.set_attribute_id(attribute.id))
+    cg.add(var.set_setter(attribute.setter_to_code(cluster)))
     value = await cg.templatable(config[CONF_VALUE], args, value_type)
     cg.add(var.set_value(value))
     return var
@@ -135,9 +146,13 @@ async def matter_set_attribute_to_code(
 
 
 def get_command_from_config(config: Mapping) -> tuple[Cluster, Command]:
+    """config is a matter.send_command config section."""
     cluster_key = config[CONF_CLUSTER]
     command_key = config[CONF_COMMAND]
-    cluster = CLUSTERS_BY_CONF_KEY.get(cluster_key)
+    if isinstance(cluster_key, int):
+        cluster = CLUSTERS_BY_ID.get(cluster_key)
+    else:
+        cluster = CLUSTERS_BY_CONF_KEY.get(cluster_key)
     if cluster is not None:
         command = cluster.get_command(command_key)
         if command is not None:
@@ -224,9 +239,13 @@ async def matter_send_command_to_code(
 
 
 def get_event_from_config(config: Mapping) -> tuple[Cluster, Event]:
+    """config is a matter.send_event config section."""
     cluster_key = config[CONF_CLUSTER]
     event_key = config[CONF_EVENT]
-    cluster = CLUSTERS_BY_CONF_KEY.get(cluster_key)
+    if isinstance(cluster_key, int):
+        cluster = CLUSTERS_BY_ID.get(cluster_key)
+    else:
+        cluster = CLUSTERS_BY_CONF_KEY.get(cluster_key)
     if cluster is not None:
         event = cluster.get_event(event_key)
         if event is not None:

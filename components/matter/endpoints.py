@@ -16,8 +16,7 @@ from esphome.types import ConfigType
 
 from .actions import get_attribute_from_config, get_event_from_config
 from .const import *
-from .data_model.attributes import Attribute, SensorAttribute, attribute_value_type
-from .data_model.clusters import CLUSTERS, CLUSTERS_BY_CONF_KEY, Cluster
+from .data_model.clusters import CLUSTERS, CLUSTERS_BY_CONF_KEY, Attribute, Cluster
 from .data_model.conformance import (
     ConformanceDisposition,
     ConformanceError,
@@ -45,7 +44,7 @@ def _on_attribute_schema():
                 continue
             if attribute.name is None:
                 continue
-            value_type = attribute_value_type(attribute)
+            value_type = attribute.value_type()
             trigger_schema = {}
             if value_type is not None:
                 trigger_schema[cv.GenerateID(CONF_TRIGGER_ID)] = cv.declare_id(
@@ -119,6 +118,13 @@ class Endpoint:
         )
         self._device_types: list[DeviceType] = []
         self._light_variables = {}
+        for config_key, device_config in config.items():
+            device_type = DEVICE_TYPES_BY_CONF_KEY.get(config_key)
+            if device_type is None:
+                continue
+            for sensor_attribute in device_type.sensor_attributes:
+                if device_config.get(sensor_attribute.sensor_key) is not None:
+                    self.register_usage(sensor_attribute.cluster, sensor_attribute)
 
     @property
     def endpoint_id(self) -> int:
@@ -266,13 +272,13 @@ class Endpoint:
             for code in inferred_codes:
                 cluster_config.enabled_features[cluster.get_feature(code).name] = True
 
-    async def register(self, var):
+    async def to_code(self, var):
         """Registers an endpoint using the register_endpoint function in matter_component.h.
 
         Using ESPHome codegen, a function is built and registered that adds device types and clusters to an endpoint.
         These functions are called just before Matter is started.
 
-        Sadly, device type and cluster creation is quite complicated and not easily generalizable for all device types.
+        Sadly, device type and cluster creation are quite complicated and not easily generalizable for all device types.
         For example, most optional clusters must be created after the device type has been created. However, the
         Electrical Sensor is an exception to this rule. The matter spec defines that this device type must have at least
         one of the "ElectricalEnergyMeasurement" or "ElectricalPowerMeasurement" clusters. esp-matter enforces this
@@ -321,7 +327,7 @@ class Endpoint:
                     continue
                 if attribute.name is None:
                     continue
-                value_type = attribute_value_type(attribute)
+                value_type = attribute.value_type()
                 if value_type is None:
                     continue
                 attribute_key = snake_case(attribute.name)
@@ -360,7 +366,7 @@ class Endpoint:
 
         # Register sensor attributes
         for sensor_attr in device_type.sensor_attributes:
-            if sensor_id := device_config.get(sensor_attr.conf_key):
+            if sensor_id := device_config.get(sensor_attr.sensor_key):
                 await self._register_sensor_attribute(var, sensor_id, sensor_attr)
 
         # Register ESPHome entities
@@ -434,61 +440,44 @@ class Endpoint:
         return lines
 
     async def _register_sensor_attribute(
-        self, var, sensor_id: ID, sensor_attribute: SensorAttribute
+        self, var, sensor_id: ID, sensor_attribute: Attribute
     ):
         cluster = sensor_attribute.cluster
-        attribute = sensor_attribute.attribute
-        if cluster is None or attribute is None:
+        attribute = sensor_attribute
+        if cluster is None:
             raise cv.Invalid(
-                f"sensor_attribute {sensor_attribute.conf_key} is not initialized"
+                f"sensor attribute {sensor_attribute.sensor_key} is not initialized"
             )
 
         self._cluster_configs[cluster.conf_key].created |= False
-        for feature_name in sensor_attribute.features:
-            self._cluster_configs[cluster.conf_key].enabled_features[feature_name] = (
-                True
-            )
 
         sensor = await cg.get_variable(sensor_id)
         converter = cg.RawExpression(
-            f"esphome::matter::conversion::{sensor_attribute.converter}"
+            f"esphome::matter::conversion::to_matter::{sensor_attribute.converter}"
         )
+        setter = attribute.setter_to_code(cluster)
         if sensor_attribute.sensor_type is BinarySensor:
-            args = [sensor, self._endpoint_id, cluster.id, attribute.id, converter]
-            if sensor_attribute.code_driven:
-                if cluster.chip_include is not None:
-                    self.global_includes.add(cluster.chip_include)
-                args.append(
-                    cg.RawExpression("esphome::matter::update_boolean_state_attribute")
-                )
-            cg.add(var.register_binary_sensor_attribute(*args))
-        elif sensor_attribute.code_driven:
-            if cluster.chip_include is not None:
-                self.global_includes.add(cluster.chip_include)
-            if cluster.chip_fqn is None:
-                raise cv.Invalid(
-                    f"Cluster {cluster.conf_key} does not define a CHIP class"
-                )
-            cluster_type = cg.RawExpression(cluster.chip_fqn)
-            value_type = cg.RawExpression(
-                {
-                    "int16s": "int16_t",
-                    "int16u": "uint16_t",
-                    "temperature": "int16_t",
-                }[attribute.type]
-            )
-            setter = cg.RawExpression(f"&{cluster.chip_fqn}::SetMeasuredValue")
-            register = var.register_code_driven_sensor_attribute.template(
-                cluster_type, value_type, setter
-            )
             cg.add(
-                register(sensor, self._endpoint_id, cluster.id, attribute.id, converter)
+                var.register_binary_sensor_attribute(
+                    sensor,
+                    self._endpoint_id,
+                    cluster.id,
+                    attribute.id,
+                    converter,
+                    setter,
+                )
             )
         else:
-            register_sensor_attribute = var.register_sensor_attribute(
-                sensor, self._endpoint_id, cluster.id, attribute.id, converter
+            cg.add(
+                var.register_sensor_attribute(
+                    sensor,
+                    self._endpoint_id,
+                    cluster.id,
+                    attribute.id,
+                    converter,
+                    setter,
+                )
             )
-            cg.add(register_sensor_attribute)
 
     def _make_cluster_lines(self, cluster: Cluster):
         """Build lines for a cluster not created by a device type."""
@@ -594,12 +583,12 @@ class EndpointRegistry:
 
 
 def build_endpoints(matter_config: dict, full_config: Config) -> EndpointRegistry:
-    """During validation an endpoint registry is built and stored in CORE.data["matter"]["endpoints"]."""
+    """During validation, an endpoint registry is built and stored in CORE.data["matter"]["endpoints"]."""
     endpoints = EndpointRegistry()
     for endpoint_id, endpoint_config in matter_config[CONF_ENDPOINTS].items():
         endpoints.register(Endpoint(endpoint_id, endpoint_config))
 
-    # Register matter actions that might require specific features to the endpoints.
+    # Register matter actions that might require specific features to the clusters on the endpoints.
     for action_type, action in iter_matter_actions(full_config):
         if action_type not in ("matter.send_event", "matter.set_attribute"):
             continue
@@ -638,7 +627,7 @@ async def register_endpoints(var, config: ConfigType):
     )
 
     for endpoint in CORE.data[CONF_MATTER][CONF_ENDPOINTS]:
-        await endpoint.register(var)
+        await endpoint.to_code(var)
         global_includes.update(endpoint.global_includes)
         enabled_sdkconfig_clusters.update(endpoint.enabled_sdkconfig_options)
 

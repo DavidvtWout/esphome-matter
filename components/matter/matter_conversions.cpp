@@ -93,6 +93,8 @@ bool convert_attribute_value(const esp_matter_attr_val_t &value,
   return true;
 }
 
+namespace to_matter {
+
 esp_matter_attr_val_t ampere(float value) {
   return nullable_int64_scaled(value, 1000.0f);
 }
@@ -169,8 +171,6 @@ esp_matter_attr_val_t volts(float value) {
 esp_matter_attr_val_t watts(float value) {
   return nullable_int64_scaled(value, 1000.0f);
 }
-
-namespace to_matter {
 
 uint8_t brightness(float brightness) {
   auto level = static_cast<uint8_t>(std::lroundf(brightness * 254.0f));
