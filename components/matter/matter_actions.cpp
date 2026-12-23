@@ -93,18 +93,15 @@ void register_client_request_callbacks() {
                                            client_group_invoke_cb, nullptr);
 }
 
-void send_client_command(uint16_t endpoint_id, chip::ClusterId cluster,
-                         chip::CommandId command, const char *command_data) {
+void send_command(uint16_t endpoint_id, chip::ClusterId cluster,
+                  chip::CommandId command, const char *command_data) {
   esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
-  auto *cluster_ptr = esp_matter::cluster::get(endpoint_id, cluster);
-  if (cluster_ptr == nullptr ||
-      esp_matter::command::get(cluster_ptr, command,
-                               esp_matter::COMMAND_FLAG_ACCEPTED) == nullptr) {
-    ESP_LOGW(
-        TAG,
-        "Cannot send unavailable command: endpoint=%u cluster=%lu command=%lu",
-        endpoint_id, static_cast<unsigned long>(cluster),
-        static_cast<unsigned long>(command));
+  if (esp_matter::cluster::get(endpoint_id, cluster) == nullptr) {
+    ESP_LOGW(TAG,
+             "Cannot send command of unavailable cluster: endpoint=%u "
+             "cluster=%lu command=%lu",
+             endpoint_id, static_cast<unsigned long>(cluster),
+             static_cast<unsigned long>(command));
     return;
   }
 

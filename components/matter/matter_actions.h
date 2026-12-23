@@ -15,11 +15,10 @@ namespace esphome::matter {
 // command data payloads. Called once during endpoint creation.
 void register_client_request_callbacks();
 
-// Sends a client command through the Binding cluster of the given local
-// endpoint. command_data must use esp-matter's JSON command-data format.
-void send_client_command(uint16_t endpoint_id, chip::ClusterId cluster,
-                         chip::CommandId command,
-                         const char *command_data = "{}");
+// Sends a command to the nodes bound to the given local endpoint through its
+// Binding cluster. command_data must use esp-matter's JSON command-data format.
+void send_command(uint16_t endpoint_id, chip::ClusterId cluster,
+                  chip::CommandId command, const char *command_data = "{}");
 
 void send_event(uint16_t endpoint_id, chip::ClusterId cluster,
                 chip::EventId event, uint8_t priority,
@@ -59,8 +58,8 @@ public:
   void set_data(const char *data) { this->data_ = data; }
 
   void play(const Ts &...x) override {
-    send_client_command(this->endpoint_id_, this->cluster_id_,
-                        this->command_id_, this->data_.c_str());
+    send_command(this->endpoint_id_, this->cluster_id_, this->command_id_,
+                 this->data_.c_str());
   }
 
 protected:
