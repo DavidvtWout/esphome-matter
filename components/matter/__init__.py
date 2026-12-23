@@ -183,7 +183,9 @@ def _variant_has_thread() -> bool:
     return True
 
 
-@coroutine_with_priority(CoroPriority.NETWORK_SERVICES)
+# Must run after wifi, ethernet and openthread (COMMUNICATION), and after mdns (NETWORK_SERVICES) so that
+# matter can override the sdkconfig options set by mdns.
+@coroutine_with_priority(CoroPriority.NETWORK_SERVICES - 1)
 async def to_code(config: ConfigType):
     # Make ESPHome also copy the C++ files in subdirectories like entities/ and overrides/.
     get_component("matter").recursive_sources = True
@@ -273,7 +275,7 @@ async def to_code(config: ConfigType):
         cg.add_build_flag(
             "-Wl,--wrap=_ZN4chip11DeviceLayer8Internal10ESP32Utils13InitWiFiStackEv"
         )
-    if use_wifi or use_ethernet:
+    if wifi_enabled or use_ethernet:
         # lwIP must add the route to the thread network via the border router to its routing table.
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_ND6_ROUTE_INFO_OPTION_SUPPORT", True)
 
@@ -293,6 +295,11 @@ async def to_code(config: ConfigType):
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CLI", False)
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CONSOLE_ENABLE", False)
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_SRP_CLIENT", True)
+        if wifi_enabled:
+            # ESPHome's mdns component disables this when `wifi` isn't configured. But connectedhomeip brings up
+            # the Wi-Fi station itself after BLE commissioning, and mdns must run on it to make the device discoverable.
+            # TODO: try to get this fixed in esphome itself
+            add_idf_sdkconfig_option("CONFIG_MDNS_PREDEF_NETIF_STA", True)
 
         # TODO: use CORE.data?
         add_idf_sdkconfig_option("CONFIG_BT_ENABLED", True)
