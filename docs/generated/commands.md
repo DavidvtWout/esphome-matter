@@ -1885,57 +1885,7 @@ matter.send_command:
 
 # CommissioningProxy
 
-This cluster provides a proxy service allowing a Commissioner to utilize commissioning transports not supported locally, or to extend the commissioning range of the Commissioner.
-
-```yaml
-# This command serves to establish a transport connection to a commissionable device discovered by the proxy.
-matter.send_command:
-  path: some_endpoint.commissioning_proxy.proxy_connect_request
-  arguments:
-    address:
-    # transport: # bitmap: ble, wi_fi_paf, ntl
-    discriminator:
-    vendor_id:
-    product_id:
-    timeout:
-    # wi_fi_band: # bitmap: 2_g4, 5_g
-
-# This disconnects a transport connection created via the ProxyConnectRequest command.
-matter.send_command:
-  path: some_endpoint.commissioning_proxy.proxy_disconnect_request
-  arguments:
-    session_id:
-
-# This command requests the proxy to provide a list of all commissionable devices found on the requested transports and bands.
-matter.send_command:
-  path: some_endpoint.commissioning_proxy.proxy_scan_request
-  arguments:
-    # transport: # bitmap: ble, wi_fi_paf, ntl
-    # wi_fi_bands: # bitmap: 2_g4, 5_g
-
-# This command requests the proxy to start background scanning for commissionable devices on the selected transports.
-matter.send_command:
-  path: some_endpoint.commissioning_proxy.proxy_back_ground_scan_start_request
-  arguments:
-    # transport: # bitmap: ble, wi_fi_paf, ntl
-    timeout:
-    # wi_fi_bands: # bitmap: 2_g4, 5_g
-
-# This command requests the proxy to stop background scanning for commissionable devices on the selected transports.
-matter.send_command:
-  path: some_endpoint.commissioning_proxy.proxy_back_ground_scan_stop_request
-  arguments:
-    # transport: # bitmap: ble, wi_fi_paf, ntl
-    # wi_fi_bands: # bitmap: 2_g4, 5_g
-
-# This command sends a message packet to the proxy.
-matter.send_command:
-  path: some_endpoint.commissioning_proxy.proxy_message_request
-  arguments:
-    session_id:
-    response_timeout:
-    message:
-```
+> This cluster is not supported by esp-matter.
 
 # WakeonLAN
 

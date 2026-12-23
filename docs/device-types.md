@@ -125,7 +125,7 @@ some_automation:
 
 # Simple sensor device types
 
-The "simple" sensor device types are [`temperature_sensor`](generated/device_types.md#temperature_sensor), [`humidity_sensor`](generated/device_types.md#humidity_sensor), [`light_sensor`](generated/device_types.md#light_sensor), [`pressure_sensor`](generated/device_types.md#pressure_sensor), and [`flow_sensor`](generated/device_types.md#flow_sensor). These all have a similar structure where they expose a measurement cluster with a `MeasuredValue` attribute. These clusters also have the `MinMeasureValue`, `MaxMeasuredValue` and optional `Tolerance` attributes but these aren't supported yet.
+The "simple" sensor device types are [`temperature_sensor`](generated/device_types.md#temperature_sensor), [`humidity_sensor`](generated/device_types.md#humidity_sensor), [`light_sensor`](generated/device_types.md#light_sensor), [`pressure_sensor`](generated/device_types.md#pressure_sensor), [`flow_sensor`](generated/device_types.md#flow_sensor), and [`soil_sensor`](generated/device_types.md#soil_sensor). These all have a similar structure where they expose a measurement cluster with a `MeasuredValue` attribute (`SoilMoistureMeasuredValue` for the `soil_sensor`). Most of these clusters also have the `MinMeasuredValue`, `MaxMeasuredValue` and optional `Tolerance` attributes but these aren't supported yet.
 
 ```yaml
 matter:
@@ -147,11 +147,16 @@ matter:
     5:
       flow_sensor:
         flow: sensor_id
+    6:
+      soil_sensor:
+        soil_moisture: sensor_id
+        # The soil_sensor has optional support for temperature measurements;
+        # temperature: temperature_id
 ```
 
 # Binary sensors
 
-There are several binary state sensors. These are [`contact_sensor`](generated/device_types.md#contact_sensor), [`occupancy_sensor`](generated/device_types.md#occupancy_sensor), [`rain_sensor`](generated/device_types.md#rain_sensor), and [`soil_sensor`](generated/device_types.md#soil_sensor). Unlike the simple sensors, these sensors all expose the same boolean_state cluster.
+There are several binary state sensors. These are [`contact_sensor`](generated/device_types.md#contact_sensor), [`rain_sensor`](generated/device_types.md#rain_sensor), and [`occupancy_sensor`](generated/device_types.md#occupancy_sensor). The `contact_sensor` and `rain_sensor` expose the same boolean_state cluster, while the `occupancy_sensor` has its own occupancy_sensing cluster.
 
 ```yaml
 matter:
@@ -164,18 +169,15 @@ matter:
         boolean_state: binary_sensor_id
         with_features:
           - visual # Supports visual alarms
-          - audible # Supports audible alarms
+          # - audible # Supports audible alarms. Can't be combined with both visual and alarm_suppress yet.
           - alarm_suppress # Supports ability to suppress or acknowledge alarms
           - sensitivity_level # Supports ability to set sensor sensitivity
-          - fault_events # Supports reporting fault events
+      clusters:
+        # The features above belong to this optional cluster, so it must be created as well.
+        boolean_state_configuration:
     3:
-      soil_sensor:
-        boolean_state: binary_sensor_id
-        # The soil_sensor has optional support for temperature measurements;
-        # temperature: temperature_id
-    4:
       occupancy_sensor:
-        boolean_state: binary_sensor_id
+        occupancy: binary_sensor_id
 ```
 
 # [air_quality_sensor](generated/device_types.md#air_quality_sensor)

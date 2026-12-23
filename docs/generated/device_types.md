@@ -771,18 +771,7 @@ matter:
 
 # commissioning_by_proxy
 
-```yaml
-matter:
-  endpoints:
-    1:
-      commissioning_by_proxy:
-        with_features:
-          - wi_fi_network_interface # Wi-Fi related features
-          - background_scan # Background scan
-      clusters:
-        # The following server clusters are optional to commissioning_by_proxy;
-        commissioning_proxy: # This cluster provides a proxy service allowing a Commissioner to utilize commissioning transports not supported locally, or to extend the commissioning range of the Commissioner.
-```
+> This device type is not supported by esp-matter.
 
 # on_off_light
 

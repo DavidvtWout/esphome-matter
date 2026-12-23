@@ -12567,7 +12567,6 @@
       "1": {
         "code": "SOC",
         "name": "SoCReporting",
-        "esp_matter_namespace": "soc_reporting",
         "conformance": {
           "otherwise": [
             {
@@ -12604,7 +12603,6 @@
       "4": {
         "code": "V2X",
         "name": "V2X",
-        "esp_matter_namespace": "v2x",
         "conformance": {
           "otherwise": [
             {
@@ -13832,7 +13830,6 @@
       "12": {
         "code": "UBOLT",
         "name": "Unbolt",
-        "esp_matter_namespace": "unbolting",
         "conformance": {
           "optional": true
         },
@@ -13878,7 +13875,6 @@
       "4": {
         "code": "WDSCH",
         "name": "WeekDayAccessSchedules",
-        "esp_matter_namespace": "weekday_access_schedules",
         "conformance": {
           "optional": true
         },
@@ -13908,7 +13904,6 @@
       "7": {
         "code": "COTA",
         "name": "CredentialsOverTheAirAccess",
-        "esp_matter_namespace": "credential_over_the_air_access",
         "conformance": {
           "optional": true
         },
@@ -19007,7 +19002,6 @@
       "1": {
         "code": "AUT",
         "name": "Auto",
-        "esp_matter_namespace": "fan_auto",
         "conformance": {
           "optional": true
         },
@@ -19279,7 +19273,6 @@
       "0": {
         "code": "HS",
         "name": "Hue And Saturation",
-        "esp_matter_namespace": "hue_saturation",
         "conformance": {
           "otherwise": [
             {
@@ -24620,309 +24613,6 @@
             "type": "octet_string",
             "length": 8,
             "min_length": 8
-          }
-        ]
-      }
-    }
-  },
-  "1109": {
-    "name": "Commissioning Proxy",
-    "revision": 1,
-    "features": {
-      "0": {
-        "code": "WI",
-        "name": "WiFiNetworkInterface",
-        "conformance": {
-          "optional": true
-        }
-      },
-      "1": {
-        "code": "BGS",
-        "name": "BackgroundScan",
-        "conformance": {
-          "optional": true
-        }
-      }
-    },
-    "attributes": {
-      "0": {
-        "define": "TRANSPORT",
-        "name": "Transport",
-        "type": "CapabilitiesBitmap",
-        "server": true,
-        "min": 1,
-        "writable": false,
-        "optional": false
-      },
-      "1": {
-        "define": "SCAN_MAX_TIME",
-        "name": "ScanMaxTime",
-        "type": "int8u",
-        "server": true,
-        "min": 1,
-        "writable": true,
-        "optional": false
-      },
-      "2": {
-        "define": "MAX_SESSIONS",
-        "name": "MaxSessions",
-        "type": "int8u",
-        "server": true,
-        "min": 1,
-        "writable": false,
-        "optional": false
-      },
-      "3": {
-        "define": "MAX_CACHED_RESULTS",
-        "name": "MaxCachedResults",
-        "type": "int8u",
-        "server": true,
-        "min": 1,
-        "writable": false,
-        "optional": true,
-        "conformance": {
-          "mandatory": {
-            "feature": "BGS"
-          }
-        }
-      },
-      "4": {
-        "define": "NUM_CACHED_RESULTS",
-        "name": "NumCachedResults",
-        "type": "int8u",
-        "server": true,
-        "writable": false,
-        "optional": true,
-        "conformance": {
-          "mandatory": {
-            "feature": "BGS"
-          }
-        }
-      },
-      "5": {
-        "define": "CACHE_TIMEOUT",
-        "name": "CacheTimeout",
-        "type": "int16u",
-        "server": true,
-        "min": 1,
-        "writable": true,
-        "optional": true,
-        "conformance": {
-          "mandatory": {
-            "feature": "BGS"
-          }
-        }
-      },
-      "6": {
-        "define": "CACHED_RESULTS",
-        "name": "CachedResults",
-        "type": "array",
-        "server": true,
-        "writable": false,
-        "optional": true,
-        "conformance": {
-          "mandatory": {
-            "feature": "BGS"
-          }
-        }
-      },
-      "7": {
-        "define": "WI_FI_BAND",
-        "name": "WiFiBand",
-        "type": "WiFiBandBitmap",
-        "server": true,
-        "max": 5,
-        "writable": false,
-        "optional": true,
-        "conformance": {
-          "optional": {
-            "feature": "WI"
-          }
-        }
-      }
-    },
-    "commands": {
-      "ProxyConnectRequest": {
-        "id": 0,
-        "args": [
-          {
-            "id": 0,
-            "name": "Address",
-            "type": "octet_string",
-            "nullable": true,
-            "length": 100
-          },
-          {
-            "id": 1,
-            "name": "Transport",
-            "type": "bitmap8",
-            "max": 26,
-            "bitmap_masks": {
-              "ble": 2,
-              "wi_fi_paf": 8,
-              "ntl": 16
-            }
-          },
-          {
-            "id": 2,
-            "name": "Discriminator",
-            "type": "int16u",
-            "max": 4095
-          },
-          {
-            "id": 3,
-            "name": "VendorID",
-            "type": "int16u"
-          },
-          {
-            "id": 4,
-            "name": "ProductID",
-            "type": "int16u"
-          },
-          {
-            "id": 5,
-            "name": "Timeout",
-            "type": "int16u"
-          },
-          {
-            "id": 6,
-            "name": "WiFiBand",
-            "type": "bitmap16",
-            "max": 5,
-            "optional": true,
-            "bitmap_masks": {
-              "2_g4": 1,
-              "5_g": 4
-            }
-          }
-        ]
-      },
-      "ProxyDisconnectRequest": {
-        "id": 2,
-        "args": [
-          {
-            "id": 0,
-            "name": "SessionID",
-            "type": "int16u",
-            "nullable": true
-          }
-        ]
-      },
-      "ProxyScanRequest": {
-        "id": 3,
-        "args": [
-          {
-            "id": 0,
-            "name": "Transport",
-            "type": "bitmap8",
-            "max": 26,
-            "bitmap_masks": {
-              "ble": 2,
-              "wi_fi_paf": 8,
-              "ntl": 16
-            }
-          },
-          {
-            "id": 1,
-            "name": "WiFiBands",
-            "type": "bitmap16",
-            "max": 5,
-            "optional": true,
-            "bitmap_masks": {
-              "2_g4": 1,
-              "5_g": 4
-            }
-          }
-        ]
-      },
-      "ProxyBackGroundScanStartRequest": {
-        "id": 5,
-        "args": [
-          {
-            "id": 0,
-            "name": "Transport",
-            "type": "bitmap8",
-            "max": 26,
-            "bitmap_masks": {
-              "ble": 2,
-              "wi_fi_paf": 8,
-              "ntl": 16
-            }
-          },
-          {
-            "id": 1,
-            "name": "Timeout",
-            "type": "int16u"
-          },
-          {
-            "id": 2,
-            "name": "WiFiBands",
-            "type": "bitmap16",
-            "max": 5,
-            "optional": true,
-            "bitmap_masks": {
-              "2_g4": 1,
-              "5_g": 4
-            }
-          }
-        ],
-        "conformance": {
-          "mandatory": {
-            "feature": "BGS"
-          }
-        }
-      },
-      "ProxyBackGroundScanStopRequest": {
-        "id": 6,
-        "args": [
-          {
-            "id": 0,
-            "name": "Transport",
-            "type": "bitmap8",
-            "max": 26,
-            "bitmap_masks": {
-              "ble": 2,
-              "wi_fi_paf": 8,
-              "ntl": 16
-            }
-          },
-          {
-            "id": 1,
-            "name": "WiFiBands",
-            "type": "bitmap16",
-            "max": 5,
-            "optional": true,
-            "bitmap_masks": {
-              "2_g4": 1,
-              "5_g": 4
-            }
-          }
-        ],
-        "conformance": {
-          "mandatory": {
-            "feature": "BGS"
-          }
-        }
-      },
-      "ProxyMessageRequest": {
-        "id": 7,
-        "args": [
-          {
-            "id": 0,
-            "name": "SessionID",
-            "type": "int16u"
-          },
-          {
-            "id": 1,
-            "name": "ResponseTimeout",
-            "type": "int8u"
-          },
-          {
-            "id": 2,
-            "name": "Message",
-            "type": "long_octet_string",
-            "nullable": true,
-            "length": 1280
           }
         ]
       }

@@ -953,6 +953,10 @@ matter.send_event:
 
 > This cluster is not supported by esp-matter.
 
+# CommissioningProxy
+
+> This cluster is not supported by esp-matter.
+
 # WakeonLAN
 
 > This cluster is not supported by esp-matter.

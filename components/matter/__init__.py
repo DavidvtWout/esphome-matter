@@ -38,31 +38,9 @@ CODEOWNERS = ["@DavidvtWout"]
 AUTO_LOAD = ["network"]
 
 MIN_ESPHOME_VERSION = "2026.9.0"
-ESP_MATTER_VERSION = "1.6.0~2"
-
-# Matter spec section 5.1.7.1: these passcodes are explicitly forbidden.
-_FORBIDDEN_PASSCODES = {
-    11111111,
-    22222222,
-    33333333,
-    44444444,
-    55555555,
-    66666666,
-    77777777,
-    88888888,
-    99999999,
-    12345678,
-    87654321,
-}
-
-
-def _validate_passcode(value):
-    value = cv.int_(value)
-    if not (0 < value <= 99999998) or value in _FORBIDDEN_PASSCODES:
-        raise cv.Invalid(
-            f"Passcode {value} is not allowed by the Matter specification (section 5.1.7.1)"
-        )
-    return value
+# Used by CI: tools/esp-matter-version parses this file to get the version for the esp-matter
+# cache key. Don't rename this constant and keep it a plain string.
+ESP_MATTER_VERSION = "1.6.1~3"
 
 
 def _configure_basic_information(config):
@@ -113,6 +91,18 @@ def _truncate(string: str, length: int):
         _LOGGER.warning(f"{string} got truncated to {length} characters")
         return string[:length]
     return string
+
+
+def _validate_passcode(value):
+    # Matter spec section 5.1.7.1: these passcodes are explicitly forbidden.
+    forbidden = {12345678, 87654321} | set(x * 11111111 for x in range(10))
+
+    value = cv.int_(value)
+    if not (0 < value <= 99999998) or value in forbidden:
+        raise cv.Invalid(
+            f"Passcode {value} is not allowed by the Matter specification (section 5.1.7.1)"
+        )
+    return value
 
 
 CONFIG_SCHEMA = cv.All(
@@ -184,7 +174,7 @@ async def to_code(config: ConfigType):
     # ESP registry: https://components.espressif.com/components/davidvtwout/esp_matter
     add_idf_component(
         name="davidvtwout/esp_matter",
-        ref="1.6.1~3",
+        ref=ESP_MATTER_VERSION,
         # When testing, package esp_matter, rename to davidvtwout__esp_matter and uncomment the following line.
         # path="/path/to/esp-matter/dist/davidvtwout__esp_matter",
     )

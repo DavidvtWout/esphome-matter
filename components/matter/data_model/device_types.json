@@ -1452,17 +1452,6 @@
       }
     }
   },
-  "146": {
-    "name": "commissioning_by_proxy",
-    "revision": 1,
-    "clusters": {
-      "1109": {
-        "name": "Commissioning Proxy",
-        "server": true,
-        "client_locked": true
-      }
-    }
-  },
   "256": {
     "name": "on_off_light",
     "revision": 4,
