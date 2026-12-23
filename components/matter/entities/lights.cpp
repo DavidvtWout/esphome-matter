@@ -1,10 +1,10 @@
 #include "esphome/core/defines.h"
 #if defined(USE_MATTER) && defined(USE_LIGHT)
 
+#include "../matter_component.h"
+#include "../matter_conversions.h"
 #include "esphome/core/log.h"
-#include "matter_component.h"
-#include "matter_conversions.h"
-#include "matter_lights.h"
+#include "lights.h"
 
 #include <cmath>
 #include <esp_matter_cluster.h>
@@ -31,9 +31,9 @@ get_color_temperature_range(const light::LightTraits &traits) {
 bool color_mode_is_hue_and_saturation(uint16_t endpoint_id) {
   using namespace chip::app::Clusters;
   esp_matter_attr_val_t mode;
-  if (esp_matter::attribute::get_val(
-          endpoint_id, ColorControl::Id, ColorControl::Attributes::ColorMode::Id,
-          &mode) != ESP_OK ||
+  if (esp_matter::attribute::get_val(endpoint_id, ColorControl::Id,
+                                     ColorControl::Attributes::ColorMode::Id,
+                                     &mode) != ESP_OK ||
       mode.is_null())
     return false;
   return mode.val.u8 ==
@@ -98,9 +98,9 @@ void MatterLightMapping::initialize() {
     using namespace chip::app::Clusters;
     esp_matter_attr_val_t hue_value;
     this->capabilities_.has_hue_saturation =
-        esp_matter::attribute::get_val(
-            this->endpoint_id(), ColorControl::Id,
-            ColorControl::Attributes::CurrentHue::Id, &hue_value) == ESP_OK;
+        esp_matter::attribute::get_val(this->endpoint_id(), ColorControl::Id,
+                                       ColorControl::Attributes::CurrentHue::Id,
+                                       &hue_value) == ESP_OK;
   }
   if (this->capabilities_.has_color && !supports_color_temperature) {
     esp_err_t err = remove_color_temperature_capability(this->endpoint_id());
@@ -186,37 +186,37 @@ void MatterLightMapping::initialize() {
         ColorControl::Attributes::CurrentY::Id, std::move(color_callback));
   }
   if (this->capabilities_.has_hue_saturation) {
-    MatterAttributeCallback hue_callback =
-        [this](const esp_matter_attr_val_t &) {
-          if (this->hue_update_pending_)
-            return;
-          this->hue_update_pending_ = true;
-          // CurrentHue and CurrentSaturation are updated separately. Read the
-          // pair after the current Matter work item completes.
-          chip::DeviceLayer::SystemLayer().ScheduleLambda([this]() {
-            this->hue_update_pending_ = false;
-            using namespace chip::app::Clusters;
-            if (!color_mode_is_hue_and_saturation(this->endpoint_id()))
-              return;
-            esp_matter_attr_val_t hue_value;
-            esp_matter_attr_val_t saturation_value;
-            if (esp_matter::attribute::get_val(
-                    this->endpoint_id(), ColorControl::Id,
-                    ColorControl::Attributes::CurrentHue::Id,
-                    &hue_value) != ESP_OK ||
-                esp_matter::attribute::get_val(
-                    this->endpoint_id(), ColorControl::Id,
-                    ColorControl::Attributes::CurrentSaturation::Id,
-                    &saturation_value) != ESP_OK ||
-                hue_value.is_null() || saturation_value.is_null())
-              return;
-            uint8_t hue = hue_value.val.u8;
-            uint8_t saturation = saturation_value.val.u8;
-            global_matter_component->defer_to_main_loop([this, hue, saturation]() {
-              this->apply_hue_saturation_(hue, saturation);
-            });
-          });
-        };
+    MatterAttributeCallback hue_callback = [this](
+                                               const esp_matter_attr_val_t &) {
+      if (this->hue_update_pending_)
+        return;
+      this->hue_update_pending_ = true;
+      // CurrentHue and CurrentSaturation are updated separately. Read the
+      // pair after the current Matter work item completes.
+      chip::DeviceLayer::SystemLayer().ScheduleLambda([this]() {
+        this->hue_update_pending_ = false;
+        using namespace chip::app::Clusters;
+        if (!color_mode_is_hue_and_saturation(this->endpoint_id()))
+          return;
+        esp_matter_attr_val_t hue_value;
+        esp_matter_attr_val_t saturation_value;
+        if (esp_matter::attribute::get_val(
+                this->endpoint_id(), ColorControl::Id,
+                ColorControl::Attributes::CurrentHue::Id,
+                &hue_value) != ESP_OK ||
+            esp_matter::attribute::get_val(
+                this->endpoint_id(), ColorControl::Id,
+                ColorControl::Attributes::CurrentSaturation::Id,
+                &saturation_value) != ESP_OK ||
+            hue_value.is_null() || saturation_value.is_null())
+          return;
+        uint8_t hue = hue_value.val.u8;
+        uint8_t saturation = saturation_value.val.u8;
+        global_matter_component->defer_to_main_loop([this, hue, saturation]() {
+          this->apply_hue_saturation_(hue, saturation);
+        });
+      });
+    };
     global_matter_component->register_attribute_callback(
         this->endpoint_id(), ColorControl::Id,
         ColorControl::Attributes::CurrentHue::Id, hue_callback);
@@ -288,10 +288,10 @@ void MatterLightMapping::push_state_to_matter() {
       this->light_->remote_values.get_color_temperature());
   uint8_t hue = 0;
   uint8_t saturation = 0;
-  bool has_hue =
-      has_color && this->capabilities_.has_hue_saturation &&
-      conversion::to_matter::hue_saturation(values.get_red(), values.get_green(),
-                                            values.get_blue(), hue, saturation);
+  bool has_hue = has_color && this->capabilities_.has_hue_saturation &&
+                 conversion::to_matter::hue_saturation(
+                     values.get_red(), values.get_green(), values.get_blue(),
+                     hue, saturation);
   chip::DeviceLayer::SystemLayer().ScheduleLambda(
       [eid, has_level, has_color, has_color_temperature, has_hue, on, level,
        color_x, color_y, color_temperature, hue, saturation]() {
