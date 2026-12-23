@@ -5,6 +5,12 @@ tests/configs/build/
 __pycache__
 /.esphome
 
+# Agents
+AGENTS.local.md
+/.claude/
+/.agents/
+/.codex/
+
 # Distribution / packaging
 .Python
 build/
