@@ -168,6 +168,14 @@ def _resolve_connectivity(config: ConfigType) -> str:
             "esphome-matter doesn't support both thread and wifi being enabled at the same time."
         )
 
+    # TODO: stop api and mqtt from restarting device in BLE commissioning mode
+    if len(connectivities) == 0:
+        for component in ("api", "mqtt"):
+            if component in CORE.loaded_integrations:
+                raise cv.Invalid(
+                    f"The {component} component is currently incompatible with matter BLE commissioning mode since it doesn't correctly detect network connectivity. It won't accept any client connections and reboots the device every 15 minutes. Either disable the {component} component or enable at least one of openthread, wifi, or ethernet."
+                )
+
     variant = get_esp32_variant()
     has_wifi_radio = variant_has_wifi(variant)
     has_thread_radio = _variant_has_thread()
@@ -380,6 +388,5 @@ async def to_code(config: ConfigType):
         add_idf_sdkconfig_option("CONFIG_BT_NIMBLE_ENABLED", True)
         add_idf_sdkconfig_option("CONFIG_BT_NIMBLE_ENABLE_CONN_REATTEMPT", False)
         # TODO: set USE_BLE_ONLY_FOR_COMMISSIONING to false if other esphome components need it?
-        # TODO: stop api from restarting device in commissioning mode?
 
     await register_endpoints(var, config)
