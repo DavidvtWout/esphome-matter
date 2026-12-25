@@ -28,8 +28,6 @@ external_components:
 
 logger:
 
-api:
-
 network:
   enable_ipv6: true
 
