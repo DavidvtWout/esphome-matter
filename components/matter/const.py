@@ -1,5 +1,6 @@
 CONF_MATTER = "matter"
 CONF_ENDPOINTS = "endpoints"
+CONF_CONNECTIVITY = "connectivity"
 CONF_DISCRIMINATOR = "discriminator"
 CONF_PASSCODE = "passcode"
 CONF_MANUAL_PAIRING_CODE = "manual_pairing_code"
@@ -8,6 +9,11 @@ CONF_COMPRESSED_FABRIC_ID = "compressed_fabric_id"
 CONF_FABRIC_ID = "fabric_id"
 CONF_LABEL = "label"
 CONF_NODE_ID = "node_id"
+
+# Values of the connectivity option
+CONNECTIVITY_THREAD = "thread"
+CONNECTIVITY_WIFI = "wifi"
+CONNECTIVITY_ETHERNET = "ethernet"
 
 # BasicInformation cluster attributes
 CONF_HARDWARE_VERSION = "hardware_version"

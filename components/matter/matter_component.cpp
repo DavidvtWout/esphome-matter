@@ -36,9 +36,9 @@
 #include <openthread/ip6.h>
 #include <openthread/thread.h>
 #endif // USE_OPENTHREAD
-#ifdef USE_WIFI
+#if defined(USE_WIFI) && defined(CONFIG_ENABLE_WIFI_STATION)
 #include <platform/ConnectivityManager.h>
-#endif // USE_WIFI
+#endif // USE_WIFI && CONFIG_ENABLE_WIFI_STATION
 #include <setup_payload/ManualSetupPayloadGenerator.h>
 #include <setup_payload/QRCodeSetupPayloadGenerator.h>
 #include <setup_payload/SetupPayload.h>
@@ -427,7 +427,7 @@ void MatterComponent::setup() {
   }
 #endif // USE_OPENTHREAD
 
-#ifdef USE_WIFI
+#if defined(USE_WIFI) && defined(CONFIG_ENABLE_WIFI_STATION)
   // ESPHome owns the Wi-Fi connection. This must be set before Matter starts,
   // otherwise connectedhomeip tries to manage the connection itself.
   // This requires the connectedhomeip fork: upstream's InitWiFi() resets the
@@ -444,7 +444,7 @@ void MatterComponent::setup() {
     this->mark_failed();
     return;
   }
-#endif // USE_WIFI
+#endif // USE_WIFI && CONFIG_ENABLE_WIFI_STATION
 
 #if CHIP_DEVICE_CONFIG_ENABLE_THREAD &&                                        \
     defined(CONFIG_ESP_MATTER_ENABLE_OPENTHREAD)

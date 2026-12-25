@@ -1,0 +1,45 @@
+# No `openthread`, `wifi` or `ethernet`, so the device is commissioned over BLE.
+esphome:
+  name: matter-ci-ble
+
+substitutions:
+  esp32_variant: ESP32C6
+  connectivity: thread
+
+esp32:
+  toolchain: esp-idf
+  variant: ${esp32_variant}
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: ../../components
+
+logger:
+
+network:
+  enable_ipv6: true
+
+matter:
+  connectivity: ${connectivity}
+  endpoints:
+    1:
+      on_off_light:
+        light_id: status_light
+    2:
+      temperature_sensor:
+        temperature: internal_temp
+
+output:
+  - id: status_light_output
+    platform: gpio
+    pin: GPIO2
+
+light:
+  - id: status_light
+    platform: binary
+    output: status_light_output
+
+sensor:
+  - id: internal_temp
+    platform: internal_temperature
