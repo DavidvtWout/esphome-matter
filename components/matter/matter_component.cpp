@@ -31,6 +31,9 @@
 #endif // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
 #include <platform/ESP32/ThreadStackManagerImpl.h>
 #endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD
+#ifdef CONFIG_ENABLE_WIFI_STATION
+#include <platform/ESP32/NetworkCommissioningDriver.h>
+#endif // CONFIG_ENABLE_WIFI_STATION
 #include <lib/support/Base64.h>
 #ifdef USE_OPENTHREAD
 #include <openthread/ip6.h>
@@ -585,6 +588,46 @@ void MatterComponent::dump_config() {
           label[0] ? ", Label: " : "", label);
     }
   }
+
+  // Don't log the network key, PSKc or Wi-Fi password.
+#if CHIP_DEVICE_CONFIG_ENABLE_THREAD
+  // Also useful when ESPHome owns OpenThread, because a stored dataset takes
+  // precedence over the one in the YAML config.
+  chip::Thread::OperationalDataset dataset;
+  if (chip::DeviceLayer::ThreadStackMgr().GetThreadProvision(dataset) ==
+      CHIP_NO_ERROR) {
+    char network_name[chip::Thread::kSizeNetworkName + 1] = {0};
+    uint16_t channel = 0;
+    uint16_t pan_id = 0;
+    uint64_t ext_pan_id = 0;
+    (void)dataset.GetNetworkName(network_name);
+    (void)dataset.GetChannel(channel);
+    (void)dataset.GetPanId(pan_id);
+    (void)dataset.GetExtendedPanId(ext_pan_id);
+    ESP_LOGCONFIG(TAG,
+                  "  Thread network: %s, Channel: %u, PanId: 0x%04x"
+                  ", ExtPanId: 0x%08" PRIx32 "%08" PRIx32,
+                  network_name, channel, pan_id, (uint32_t)(ext_pan_id >> 32),
+                  (uint32_t)(ext_pan_id));
+  } else {
+    ESP_LOGCONFIG(TAG, "  Thread network: none");
+  }
+#endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD
+#ifdef CONFIG_ENABLE_WIFI_STATION
+  // Usually "none" when ESPHome owns Wi-Fi, but it shows ESPHome's network if
+  // that was already configured when Matter started (e.g. with fast_connect).
+  chip::DeviceLayer::NetworkCommissioning::Network wifi_network;
+  auto *wifi_networks =
+      chip::DeviceLayer::NetworkCommissioning::ESPWiFiDriver::GetInstance()
+          .GetNetworks();
+  if (wifi_networks->Next(wifi_network)) {
+    ESP_LOGCONFIG(TAG, "  Wi-Fi network: %.*s", (int)wifi_network.networkIDLen,
+                  (const char *)wifi_network.networkID);
+  } else {
+    ESP_LOGCONFIG(TAG, "  Wi-Fi network: none");
+  }
+  wifi_networks->Release();
+#endif // CONFIG_ENABLE_WIFI_STATION
   chip::DeviceLayer::PlatformMgr().UnlockChipStack();
 }
 
