@@ -13,7 +13,9 @@
 #include <cinttypes>
 #include <cstdio>
 #include <cstring>
+#include <esp_event.h>
 #include <esp_matter_client.h>
+#include <esp_netif.h>
 #include <esp_random.h>
 #include <nvs.h>
 #include <string>
@@ -157,16 +159,40 @@ namespace esphome::matter {
 MatterComponent *global_matter_component =
     nullptr; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
+static const char *
+connectivity_change_to_string(chip::DeviceLayer::ConnectivityChange change) {
+  switch (change) {
+  case chip::DeviceLayer::kConnectivity_NoChange:
+    return "no_change";
+  case chip::DeviceLayer::kConnectivity_Established:
+    return "established";
+  case chip::DeviceLayer::kConnectivity_Lost:
+    return "lost";
+  default:
+    return "unknown";
+  }
+}
+
 static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
   switch (event->Type) {
-  case chip::DeviceLayer::DeviceEventType::kInterfaceIpAddressChanged:
-    ESP_LOGD(TAG_EVENT, "Interface IP Address changed");
+  case chip::DeviceLayer::DeviceEventType::kInterfaceIpAddressChanged: {
+    // This event doesn't contain the address itself. That is logged by the
+    // kESPSystemEvent that precedes it.
+    using chip::DeviceLayer::InterfaceIpChangeType;
+    const auto type = event->InterfaceIpAddressChanged.Type;
+    ESP_LOGD(TAG_EVENT, "Interface IP address changed: %s",
+             type == InterfaceIpChangeType::kIpV4_Assigned   ? "IPv4 assigned"
+             : type == InterfaceIpChangeType::kIpV4_Lost     ? "IPv4 lost"
+             : type == InterfaceIpChangeType::kIpV6_Assigned ? "IPv6 assigned"
+             : type == InterfaceIpChangeType::kIpV6_Lost     ? "IPv6 lost"
+                                                             : "?");
     break;
+  }
   case chip::DeviceLayer::DeviceEventType::kCommissioningComplete:
     ESP_LOGI(TAG_EVENT, "Commissioning complete");
     break;
   case chip::DeviceLayer::DeviceEventType::kFailSafeTimerExpired:
-    ESP_LOGI(TAG_EVENT, "Commissioning failed, fail safe timer expired");
+    ESP_LOGW(TAG_EVENT, "Commissioning failed, fail safe timer expired");
     break;
   case chip::DeviceLayer::DeviceEventType::kCommissioningSessionStarted:
     ESP_LOGI(TAG_EVENT, "Commissioning session started");
@@ -191,7 +217,9 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
     ESP_LOGI(TAG_EVENT, "Fabric will be removed");
     break;
   case chip::DeviceLayer::DeviceEventType::kFabricUpdated:
-    ESP_LOGI(TAG_EVENT, "Fabric is updated");
+    // This means a new fabric was added during commissioning. It's still
+    // pending and kFabricCommitted signals that it has become permanent.
+    ESP_LOGD(TAG_EVENT, "Fabric is updated");
 #ifdef USE_TEXT_SENSOR
     global_matter_component->schedule_fabric_sensor_update();
 #endif
@@ -209,7 +237,7 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
     ESP_LOGI(TAG_EVENT, "Bindings updated");
     break;
   case chip::DeviceLayer::DeviceEventType::kServerReady:
-    ESP_LOGI(TAG_EVENT, "Server ready!");
+    ESP_LOGI(TAG_EVENT, "Matter Server ready!");
     break;
   case chip::DeviceLayer::DeviceEventType::kSecureSessionEstablished: {
     const auto &s = event->SecureSessionEstablished;
@@ -223,7 +251,9 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
     break;
   }
   case chip::DeviceLayer::DeviceEventType::kWiFiConnectivityChange: // 0x8000
-    ESP_LOGV(TAG_EVENT, "WiFiConnectivityChange");
+    ESP_LOGD(
+        TAG_EVENT, "WiFiConnectivityChange: %s",
+        connectivity_change_to_string(event->WiFiConnectivityChange.Result));
     break;
   case chip::DeviceLayer::DeviceEventType::
       kThreadConnectivityChange: { // 0x8001
@@ -246,7 +276,17 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
   }
   case chip::DeviceLayer::DeviceEventType::
       kInternetConnectivityChange: // 0x8002
-    ESP_LOGV(TAG_EVENT, "InternetConnectivityChange");
+    ESP_LOGD(
+        TAG_EVENT, "InternetConnectivityChange: IPv4 %s, IPv6 %s",
+        connectivity_change_to_string(event->InternetConnectivityChange.IPv4),
+        connectivity_change_to_string(event->InternetConnectivityChange.IPv6));
+    break;
+  case chip::DeviceLayer::DeviceEventType::
+      kCHIPoBLEConnectionEstablished: // 0x8006
+    ESP_LOGD(TAG_EVENT, "BLE connection established");
+    break;
+  case chip::DeviceLayer::DeviceEventType::kCHIPoBLEConnectionClosed: // 0x8007
+    ESP_LOGD(TAG_EVENT, "BLE connection closed");
     break;
   case chip::DeviceLayer::DeviceEventType::kThreadStateChange: { // 0x800B
 #ifdef USE_OPENTHREAD
@@ -296,9 +336,46 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
 #endif // USE_OPENTHREAD
     break;
   }
+  case chip::DeviceLayer::DeviceEventType::
+      kCHIPoBLEAdvertisingChange: { // 0x800D
+    const auto result = event->CHIPoBLEAdvertisingChange.Result;
+    if (result == chip::DeviceLayer::kActivity_Started)
+      ESP_LOGI(TAG_EVENT, "BLE advertising started");
+    else if (result == chip::DeviceLayer::kActivity_Stopped)
+      ESP_LOGI(TAG_EVENT, "BLE advertising stopped");
+    break;
+  }
+  case chip::DeviceLayer::DeviceEventType::kOperationalNetworkEnabled: // 0x8011
+    // Posted when the ConnectNetwork command from the commissioner succeeds.
+    ESP_LOGD(TAG_EVENT, "Operational network enabled");
+    break;
   case chip::DeviceLayer::DeviceEventType::kDnssdInitialized: // 0x8012
     ESP_LOGD(TAG_EVENT, "DnssdInitialized");
     break;
+  case chip::DeviceLayer::DeviceEventType::kBLEDeinitialized: // 0x8017
+    ESP_LOGD(TAG_EVENT, "BLE deinitialized");
+    break;
+  case chip::DeviceLayer::DeviceEventType::kESPSystemEvent: { // 0xC000
+    // Wraps all WIFI_EVENT and IP_EVENT events from ESP-IDF.
+    const auto &esp_event = event->Platform.ESPSystemEvent;
+    if (esp_event.Base == IP_EVENT && esp_event.Id == IP_EVENT_STA_GOT_IP) {
+      const auto &got_ip = esp_event.Data.IpGotIp;
+      ESP_LOGD(TAG_EVENT, "Got IPv4 address " IPSTR " on %s",
+               IP2STR(&got_ip.ip_info.ip),
+               esp_netif_get_ifkey(got_ip.esp_netif));
+    } else if (esp_event.Base == IP_EVENT && esp_event.Id == IP_EVENT_GOT_IP6) {
+      const auto &got_ip = esp_event.Data.IpGotIp6;
+      ESP_LOGD(TAG_EVENT, "Got IPv6 address " IPV6STR " on %s",
+               IPV62STR(got_ip.ip6_info.ip),
+               esp_netif_get_ifkey(got_ip.esp_netif));
+    } else {
+      // IP_EVENT_ETH_GOT_IP also ends up here because CHIP doesn't copy its
+      // payload, so the address and esp_netif pointer are not set.
+      ESP_LOGV(TAG_EVENT, "ESPSystemEvent: %s %" PRId32, esp_event.Base,
+               esp_event.Id);
+    }
+    break;
+  }
   default:
     ESP_LOGV(TAG_EVENT, "0x%04X", event->Type);
     break;
