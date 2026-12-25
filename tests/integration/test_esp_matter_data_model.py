@@ -75,6 +75,19 @@ def _chip_header_path(esp_matter_source: Path, cluster: Cluster) -> Path:
     )
 
 
+def _read_chip_header(chip_header: Path) -> str:
+    """Return the header's contents, including the headers it includes by relative path.
+
+    Some CHIP headers, like color-control-server.h, only wrap a header in codegen/.
+    """
+    contents = chip_header.read_text()
+    for include in re.findall(r'^#include "(.+)"', contents, re.MULTILINE):
+        included_header = chip_header.parent / include
+        if included_header.is_file():
+            contents += included_header.read_text()
+    return contents
+
+
 @pytest.mark.parametrize(
     "cluster",
     CLUSTER_PARAMS,
@@ -132,7 +145,7 @@ def test_cluster_chip_fqn(
         pytest.skip("CHIP include test failed")
 
     *namespaces, chip_class = cluster.chip_fqn.split("::")
-    contents = chip_header.read_text()
+    contents = _read_chip_header(chip_header)
     for namespace in namespaces:
         assert re.search(
             rf"\bnamespace\s+(?:\w+::)*{re.escape(namespace)}(?:::\w+)*\s*\{{",
