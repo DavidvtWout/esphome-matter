@@ -103,6 +103,10 @@ CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(MatterComponent),
+            # Only required when it can't be derived. See _resolve_connectivity().
+            cv.Optional(CONF_CONNECTIVITY): cv.one_of(
+                "wifi", "thread", "ethernet", lower=True
+            ),
             cv.Optional(CONF_DISCRIMINATOR): cv.int_range(min=0, max=4095),
             cv.Optional(CONF_PASSCODE): _validate_passcode,
             # Vendor name
@@ -138,6 +142,88 @@ CONFIG_SCHEMA = cv.All(
 )
 
 
+# TODO: try to get variant_has_thread() into upstream esphome. It already has variant_has_wifi().
+def _variant_has_thread() -> bool:
+    from esphome.components.openthread import _validate_platform
+
+    try:
+        _validate_platform({})
+    except cv.Invalid:
+        return False
+    return True
+
+
+# TODO: openthread + ethernet with connectivity: ethernet still breaks...
+def _resolve_connectivity(config: ConfigType) -> str:
+    connectivities = []
+    if "openthread" in CORE.loaded_integrations:
+        connectivities.append(CONNECTIVITY_THREAD)
+    if "wifi" in CORE.loaded_integrations:
+        connectivities.append(CONNECTIVITY_WIFI)
+    if "ethernet" in CORE.loaded_integrations:
+        connectivities.append(CONNECTIVITY_ETHERNET)
+
+    if CONNECTIVITY_THREAD in connectivities and CONNECTIVITY_WIFI in connectivities:
+        raise cv.Invalid(
+            "esphome-matter doesn't support both thread and wifi being enabled at the same time."
+        )
+
+    variant = get_esp32_variant()
+    has_wifi_radio = variant_has_wifi(variant)
+    has_thread_radio = _variant_has_thread()
+    has_ble_radio = variant not in NO_BLUETOOTH_VARIANTS
+
+    if len(connectivities) == 0 and not has_ble_radio:
+        raise cv.Invalid(
+            f"{variant} doesn't support BLE commissioning. Please enable at least one of openthread, wifi, or ethernet."
+        )
+
+    connectivity = config.get(CONF_CONNECTIVITY)
+    if connectivity is None:
+        if len(connectivities) == 0:
+            if has_thread_radio and has_wifi_radio:
+                raise cv.Invalid(
+                    f"{variant} supports both WiFi and Thread. Please set matter.connectivity to either of these."
+                )
+            elif has_thread_radio:
+                return CONNECTIVITY_THREAD
+            elif has_wifi_radio:
+                return CONNECTIVITY_WIFI
+            else:
+                raise cv.Invalid(
+                    f"{variant} doesn't support wifi or thread. Please enable ethernet."
+                )
+        elif len(connectivities) == 1:
+            return connectivities[0]
+        else:
+            raise cv.Invalid(
+                f"Multiple connectivity options are enabled ({', '.join(connectivities)}). Please set matter.connectivity to either of these."
+            )
+    else:
+        if len(connectivities) == 0:
+            if connectivity == CONNECTIVITY_THREAD and not has_thread_radio:
+                raise cv.Invalid(
+                    f"matter.connectivity is set to 'thread' but {variant} doesn't support thread."
+                )
+            if connectivity == CONNECTIVITY_WIFI and not has_wifi_radio:
+                raise cv.Invalid(
+                    f"matter.connectivity is set to 'wifi' but {variant} doesn't support Wi-Fi."
+                )
+            if connectivity == CONNECTIVITY_ETHERNET:
+                raise cv.Invalid(
+                    f"matter.connectivity is set to 'ethernet'. Please configure the ethernet component or select another connectivity option."
+                )
+        else:
+            if connectivity not in connectivities:
+                component = connectivity
+                if connectivity == CONNECTIVITY_THREAD:
+                    component = "openthread"
+                raise cv.Invalid(
+                    f"matter.connectivity is set to '{connectivity}'. Please configure the '{component}' component"
+                )
+        return connectivity
+
+
 def _final_validate(config: dict):
     cv.validate_esphome_version(MIN_ESPHOME_VERSION)
     full_config = fv.full_config.get()
@@ -156,31 +242,16 @@ def _final_validate(config: dict):
             "Please set `enable_ipv6: true` in the `network` configuration."
         )
 
-    # Without a configured network, the device must be commissioned over BLE.
-    if "wifi" not in full_config and "openthread" not in full_config:
-        variant = get_esp32_variant()
-        if variant in NO_BLUETOOTH_VARIANTS:
-            raise cv.Invalid(
-                f"BLE commissioning is not supported on {variant}. "
-                "Please configure `wifi` or `openthread`."
-            )
+    # Stored for to_code(), just like the endpoints.
+    CORE.data.setdefault(CONF_MATTER, {})[CONF_CONNECTIVITY] = _resolve_connectivity(
+        config
+    )
 
     # Should be done during validation instead of codegen to make sure an invalid config fails early.
     build_endpoints(config, full_config)
 
 
 FINAL_VALIDATE_SCHEMA = _final_validate
-
-
-# TODO: try to get variant_has_thread() into upstream esphome. It already has variant_has_wifi().
-def _variant_has_thread() -> bool:
-    from esphome.components.openthread import _validate_platform
-
-    try:
-        _validate_platform({})
-    except cv.Invalid:
-        return False
-    return True
 
 
 # Must run after wifi, ethernet and openthread (COMMUNICATION), and after mdns (NETWORK_SERVICES) so that
@@ -233,17 +304,6 @@ async def to_code(config: ConfigType):
         cg.add_define("MATTER_PASSCODE", config[CONF_PASSCODE])
     _configure_basic_information(config)
 
-    # The 3 use_ bools only determine whether the esphome component is enabled in the yaml config.
-    use_openthread = "openthread" in CORE.loaded_integrations
-    use_wifi = "wifi" in CORE.loaded_integrations
-    use_ethernet = "ethernet" in CORE.loaded_integrations
-    # use_connectivity determines whether the device should be commissioned over BLE or not.
-    use_connectivity = use_openthread or use_wifi  # or use_ethernet
-
-    variant = get_esp32_variant()
-    thread_enabled = use_openthread or (not use_connectivity and _variant_has_thread())
-    wifi_enabled = use_wifi or (not use_connectivity and variant_has_wifi(variant))
-
     # ESPHome 2026.11+ disables IPv4 by default for Thread-only configs. If IPv4 support
     # isn't disabled in connectedhomeip too, the build fails.
     enable_ipv4 = CORE.config.get("network", {}).get("enable_ipv4", True)
@@ -252,50 +312,63 @@ async def to_code(config: ConfigType):
     # CONFIG_USE_MINIMAL_MDNS=n makes connectedhomeip use the espressif/mdns component.
     add_idf_sdkconfig_option("CONFIG_USE_MINIMAL_MDNS", False)
 
+    connectivity = CORE.data[CONF_MATTER][CONF_CONNECTIVITY]
+    use_openthread = "openthread" in CORE.loaded_integrations
+    use_wifi = "wifi" in CORE.loaded_integrations
+    use_ethernet = "ethernet" in CORE.loaded_integrations
+    ble_commissioning = not use_openthread and not use_wifi and not use_ethernet
+
     # CONFIG_ENABLE_MATTER_OVER_THREAD is enabled by default and must explicitly be disabled when not needed.
-    add_idf_sdkconfig_option("CONFIG_ENABLE_MATTER_OVER_THREAD", thread_enabled)
-    if use_openthread:
+    add_idf_sdkconfig_option(
+        "CONFIG_ENABLE_MATTER_OVER_THREAD", connectivity == CONNECTIVITY_THREAD
+    )
+    if connectivity == CONNECTIVITY_THREAD and not ble_commissioning:
         # Prevent esp-matter from trying to initialize another openthread stack.
         add_idf_sdkconfig_option("CONFIG_ESP_MATTER_ENABLE_OPENTHREAD", False)
-    if thread_enabled:
+    if connectivity == CONNECTIVITY_THREAD:
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_NUM_ADDRESSES", 6)
 
-    if use_openthread or use_wifi:
-        # Force the Matter DNS-SD bridge object into the final link. ESP-IDF may compile component
-        # sources that the static-link step still discards unless an exported symbol is referenced.
+    if not ble_commissioning:
+        # Force the Matter DNS-SD bridge object into the final link (see overrides/dnssd.cpp).
+        # ESP-IDF may compile component sources that the static-link step still discards unless an
+        # exported symbol is referenced.
         cg.add_build_flag("-Wl,-u,esphome_matter_link_dnssd")
 
     add_idf_sdkconfig_option("CONFIG_ENABLE_WIFI_AP", False)
     # CONFIG_ENABLE_WIFI_STATION is enabled by default and must explicitly be disabled when not needed.
-    add_idf_sdkconfig_option("CONFIG_ENABLE_WIFI_STATION", wifi_enabled)
-    if use_wifi:
+    add_idf_sdkconfig_option(
+        "CONFIG_ENABLE_WIFI_STATION", connectivity == CONNECTIVITY_WIFI
+    )
+    if connectivity == CONNECTIVITY_WIFI and not ble_commissioning:
         cg.add_build_flag(
             "-Wl,--wrap=_ZN4chip11DeviceLayer23ConnectivityManagerImpl8InitWiFiEv"
         )
         cg.add_build_flag(
             "-Wl,--wrap=_ZN4chip11DeviceLayer8Internal10ESP32Utils13InitWiFiStackEv"
         )
-    if wifi_enabled or use_ethernet:
+    if connectivity in (CONNECTIVITY_WIFI, CONNECTIVITY_ETHERNET):
         # lwIP must add the route to the thread network via the border router to its routing table.
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_ND6_ROUTE_INFO_OPTION_SUPPORT", True)
 
     # Has nothing to do with telemetry... But this is how connectedhomeip names the option that enables ethernet.
-    add_idf_sdkconfig_option("CONFIG_ENABLE_ETHERNET_TELEMETRY", use_ethernet)
+    add_idf_sdkconfig_option(
+        "CONFIG_ENABLE_ETHERNET_TELEMETRY", connectivity == CONNECTIVITY_ETHERNET
+    )
 
     # CONFIG_ENABLE_CHIPOBLE is enabled by default and must explicitly be disabled when not needed.
-    add_idf_sdkconfig_option("CONFIG_ENABLE_CHIPOBLE", not use_connectivity)
+    add_idf_sdkconfig_option("CONFIG_ENABLE_CHIPOBLE", ble_commissioning)
 
     # If no network is configured, commissioning over the network isn't possible and esphome-matter must fall
     # back to BlueTooth (BLE) commissioning (the default for most matter devices). In this mode, the device can be
     # commissioned as matter-over-thread or matter-over-wifi device depending on the hardware capabilities of the
-    # device. If the device supports both, it can be commissioned in either mode.
-    if not use_connectivity:
-        if thread_enabled:
+    # device. If the device supports both, matter.connectivity must be set to resolve this ambiguity.
+    if ble_commissioning:
+        if connectivity == CONNECTIVITY_THREAD:
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_ENABLED", True)
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CLI", False)
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CONSOLE_ENABLE", False)
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_SRP_CLIENT", True)
-        if wifi_enabled:
+        if connectivity == CONNECTIVITY_WIFI:
             # ESPHome's mdns component disables this when `wifi` isn't configured. But connectedhomeip brings up
             # the Wi-Fi station itself after BLE commissioning, and mdns must run on it to make the device discoverable.
             # TODO: try to get this fixed in esphome itself
