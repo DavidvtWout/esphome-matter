@@ -5,7 +5,7 @@ substitutions:
   esp32_variant: ESP32C6
 
 esp32:
-  toolchain: platformio
+  toolchain: esp-idf
   variant: ${esp32_variant}
   framework:
     type: esp-idf

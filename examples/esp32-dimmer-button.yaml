@@ -9,7 +9,6 @@ esphome:
   friendly_name: Matter Device
 
 esp32:
-  toolchain: platformio
   variant: # Set to your variant
   framework:
     type: esp-idf

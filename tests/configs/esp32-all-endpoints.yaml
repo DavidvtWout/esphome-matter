@@ -16,7 +16,7 @@ esphome:
             previous_position: 1
 
 esp32:
-  toolchain: platformio
+  toolchain: esp-idf
   variant: ESP32C6
   framework:
     type: esp-idf

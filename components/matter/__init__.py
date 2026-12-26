@@ -77,15 +77,6 @@ def _require_vfs_select(config):
     return config
 
 
-def _require_platformio_toolchain(config):
-    if not CORE.using_toolchain_platformio:
-        raise cv.Invalid(
-            "The esphome-matter external component currently requires the ESP32 PlatformIO "
-            "toolchain. Please use `esp32.toolchain: platformio`."
-        )
-    return config
-
-
 def _truncate(string: str, length: int):
     if len(string) > length:
         _LOGGER.warning(f"{string} got truncated to {length} characters")
@@ -147,6 +138,13 @@ CONFIG_SCHEMA = cv.All(
 def _final_validate(config: dict):
     cv.validate_esphome_version(MIN_ESPHOME_VERSION)
     full_config = fv.full_config.get()
+
+    # TODO: remove this warning when esphome-matter requires ESPHome >=2027.2.0
+    if CORE.using_toolchain_platformio:
+        _LOGGER.warning(
+            "esphome-matter is no longer tested with the PlatformIO toolchain. "
+            "Please use `toolchain: esp-idf` instead."
+        )
 
     network_config = full_config.get("network", {})
     if not network_config.get(CONF_ENABLE_IPV6, False):
@@ -235,8 +233,8 @@ async def to_code(config: ConfigType):
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_NUM_ADDRESSES", 6)
 
     if use_openthread or use_wifi:
-        # Force the Matter DNS-SD bridge object into the final link. ESP-IDF/PlatformIO may compile
-        # component sources that the static-link step still discards unless an exported symbol is referenced.
+        # Force the Matter DNS-SD bridge object into the final link. ESP-IDF may compile component
+        # sources that the static-link step still discards unless an exported symbol is referenced.
         cg.add_build_flag("-Wl,-u,esphome_matter_link_dnssd")
 
     add_idf_sdkconfig_option("CONFIG_ENABLE_WIFI_AP", False)
