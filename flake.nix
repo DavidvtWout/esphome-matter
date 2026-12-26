@@ -114,6 +114,8 @@
               (mkEsphomeCommand "2026.12.2" esphome-2026_12_2)
               # (mkEsphomeCommand "fork" my-esphome)
               esptool
+              # Picked up automatically by ESPHome's native ESP-IDF toolchain
+              ccache
             ];
             shellHook = ''
               ${(preCommitCheck pkgs).shellHook}
