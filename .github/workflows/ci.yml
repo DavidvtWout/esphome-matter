@@ -124,40 +124,38 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install "esphome==${{ matrix.esphome-version }}"
 
-      - name: Cache PlatformIO
+      - name: Cache ESP-IDF
         uses: actions/cache@v6
         with:
-          path: ~/.platformio
-          key: ${{ runner.os }}-platformio-${{ matrix.esphome-version }}-${{ matrix.config }}
+          # ESPHome installs the tools for all variants when it runs in CI, so all jobs share this cache.
+          path: ~/.cache/esphome/idf
+          key: ${{ runner.os }}-esp-idf-${{ matrix.esphome-version }}-py${{ steps.python.outputs.python-version }}
+
+      - name: Install ccache
+        run: sudo apt-get update && sudo apt-get install -y ccache
+
+      - name: Cache ccache
+        uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/.ccache
+          # Existing cache keys are never overwritten, so every run needs its own key to save an updated cache.
+          key: ${{ runner.os }}-ccache-${{ matrix.esphome-version }}-${{ matrix.config }}-${{ github.run_id }}
           restore-keys: |
-            ${{ runner.os }}-platformio-${{ matrix.esphome-version }}-
-      - name: Cache ESPHome build
-        uses: actions/cache@v6
-        with:
-          path: tests/configs/.esphome/build
-          key: ${{ runner.os }}-build-${{ matrix.esphome-version }}-${{ matrix.config }}
-
-      #  - name: Install ccache
-      #    run: sudo apt-get update && sudo apt-get install -y ccache
-
-      #  - name: Cache ccache
-      #    uses: actions/cache@v6
-      #    with:
-      #      path: ${{ github.workspace }}/.ccache
-      #      key: ${{ runner.os }}-ccache-${{ matrix.esphome-version }}-${{ matrix.config }}
+            ${{ runner.os }}-ccache-${{ matrix.esphome-version }}-${{ matrix.config }}-
 
       - name: Compile ESPHome config
-        #  env:
-        #    IDF_CCACHE_ENABLE: "1"
-        #    CCACHE_DIR: ${{ github.workspace }}/.ccache
-        #    CCACHE_BASEDIR: ${{ github.workspace }}
-        #    CCACHE_COMPILERCHECK: content
-        run: .venv/bin/esphome compile "${{ matrix.config }}"
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_COMPILERCHECK: content
+          CCACHE_MAXSIZE: 1G
+        run: |
+          ccache --zero-stats
+          .venv/bin/esphome compile "${{ matrix.config }}"
 
-      #  - name: Print ccache statistics
-      #    env:
-      #      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      #    run: ccache -s
+      - name: Print ccache statistics
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: ccache -s
 
   compile-all-wifi-variants:
     name: Compile matter-over-wifi ${{ matrix.esp32-variant }} (ESPHome ${{ matrix.esphome-version }})
@@ -181,6 +179,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Set up Python ${{ env.DEFAULT_PYTHON }}
+        id: python
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.DEFAULT_PYTHON }}
@@ -189,23 +188,38 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install "esphome==${{ matrix.esphome-version }}"
 
-      - name: Cache PlatformIO
+      - name: Cache ESP-IDF
         uses: actions/cache@v6
         with:
-          path: ~/.platformio
-          key: ${{ runner.os }}-platformio-${{ matrix.esphome-version }}-${{ matrix.esp32-variant }}-wifi
-          restore-keys: |
-            ${{ runner.os }}-platformio-${{ matrix.esphome-version }}-
-      - name: Cache ESPHome build
+          # ESPHome installs the tools for all variants when it runs in CI, so all jobs share this cache.
+          path: ~/.cache/esphome/idf
+          key: ${{ runner.os }}-esp-idf-${{ matrix.esphome-version }}-py${{ steps.python.outputs.python-version }}
+
+      - name: Install ccache
+        run: sudo apt-get update && sudo apt-get install -y ccache
+
+      - name: Cache ccache
         uses: actions/cache@v6
         with:
-          path: tests/configs/.esphome/build
-          key: ${{ runner.os }}-build-${{ matrix.esphome-version }}-${{ matrix.esp32-variant }}-wifi
+          path: ${{ github.workspace }}/.ccache
+          # Existing cache keys are never overwritten, so every run needs its own key to save an updated cache.
+          key: ${{ runner.os }}-ccache-${{ matrix.esphome-version }}-${{ matrix.esp32-variant }}-wifi-${{ github.run_id }}
           restore-keys: |
-            ${{ runner.os }}-build-${{ matrix.esphome-version }}-
+            ${{ runner.os }}-ccache-${{ matrix.esphome-version }}-${{ matrix.esp32-variant }}-wifi-
 
       - name: Compile ESPHome config
-        run: .venv/bin/esphome -s esp32_variant "${{ matrix.esp32-variant }}" compile tests/configs/esp32-wifi.yaml
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_COMPILERCHECK: content
+          CCACHE_MAXSIZE: 1G
+        run: |
+          ccache --zero-stats
+          .venv/bin/esphome -s esp32_variant "${{ matrix.esp32-variant }}" compile tests/configs/esp32-wifi.yaml
+
+      - name: Print ccache statistics
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: ccache -s
 
   compile-all-thread-variants:
     name: Compile matter-over-thread ${{ matrix.esp32-variant }} (ESPHome ${{ matrix.esphome-version }})
@@ -225,6 +239,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Set up Python ${{ env.DEFAULT_PYTHON }}
+        id: python
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.DEFAULT_PYTHON }}
@@ -233,20 +248,35 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install "esphome==${{ matrix.esphome-version }}"
 
-      - name: Cache PlatformIO
+      - name: Cache ESP-IDF
         uses: actions/cache@v6
         with:
-          path: ~/.platformio
-          key: ${{ runner.os }}-platformio-${{ matrix.esphome-version }}-${{ matrix.esp32-variant }}-thread
-          restore-keys: |
-            ${{ runner.os }}-platformio-${{ matrix.esphome-version }}-
-      - name: Cache ESPHome build
+          # ESPHome installs the tools for all variants when it runs in CI, so all jobs share this cache.
+          path: ~/.cache/esphome/idf
+          key: ${{ runner.os }}-esp-idf-${{ matrix.esphome-version }}-py${{ steps.python.outputs.python-version }}
+
+      - name: Install ccache
+        run: sudo apt-get update && sudo apt-get install -y ccache
+
+      - name: Cache ccache
         uses: actions/cache@v6
         with:
-          path: tests/configs/.esphome/build
-          key: ${{ runner.os }}-build-${{ matrix.esphome-version }}-${{ matrix.esp32-variant }}-thread
+          path: ${{ github.workspace }}/.ccache
+          # Existing cache keys are never overwritten, so every run needs its own key to save an updated cache.
+          key: ${{ runner.os }}-ccache-${{ matrix.esphome-version }}-${{ matrix.esp32-variant }}-thread-${{ github.run_id }}
           restore-keys: |
-            ${{ runner.os }}-build-${{ matrix.esphome-version }}-
+            ${{ runner.os }}-ccache-${{ matrix.esphome-version }}-${{ matrix.esp32-variant }}-thread-
 
       - name: Compile ESPHome config
-        run: .venv/bin/esphome -s esp32_variant "${{ matrix.esp32-variant }}" compile tests/configs/esp32-thread.yaml
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_COMPILERCHECK: content
+          CCACHE_MAXSIZE: 1G
+        run: |
+          ccache --zero-stats
+          .venv/bin/esphome -s esp32_variant "${{ matrix.esp32-variant }}" compile tests/configs/esp32-thread.yaml
+
+      - name: Print ccache statistics
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: ccache -s
