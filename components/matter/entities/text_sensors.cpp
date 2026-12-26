@@ -32,10 +32,6 @@ void MatterComponent::publish_commissioning_code_sensors_() {
     this->qr_code_sensor_->publish_state(this->qr_code_);
 }
 
-void MatterComponent::schedule_fabric_sensor_update() {
-  this->defer([this]() { this->publish_fabric_sensors_(); });
-}
-
 MatterFabricSensorRegistration &
 MatterComponent::get_fabric_sensors_(size_t slot) {
   for (auto &sensors : this->fabric_sensors_) {

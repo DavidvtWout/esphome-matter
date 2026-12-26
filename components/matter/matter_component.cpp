@@ -211,9 +211,7 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
     break;
   case chip::DeviceLayer::DeviceEventType::kFabricRemoved:
     ESP_LOGI(TAG_EVENT, "Fabric removed");
-#ifdef USE_TEXT_SENSOR
-    global_matter_component->schedule_fabric_sensor_update();
-#endif
+    global_matter_component->schedule_fabric_update();
     // TODO: reopen commissioning window?
     break;
   case chip::DeviceLayer::DeviceEventType::kFabricWillBeRemoved:
@@ -223,15 +221,11 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
     // This means a new fabric was added during commissioning. It's still
     // pending and kFabricCommitted signals that it has become permanent.
     ESP_LOGD(TAG_EVENT, "Fabric is updated");
-#ifdef USE_TEXT_SENSOR
-    global_matter_component->schedule_fabric_sensor_update();
-#endif
+    global_matter_component->schedule_fabric_update();
     break;
   case chip::DeviceLayer::DeviceEventType::kFabricCommitted:
     ESP_LOGI(TAG_EVENT, "Fabric is committed");
-#ifdef USE_TEXT_SENSOR
-    global_matter_component->schedule_fabric_sensor_update();
-#endif
+    global_matter_component->schedule_fabric_update();
     break;
   case chip::DeviceLayer::DeviceEventType::kDnssdRestartNeeded:
     ESP_LOGD(TAG_EVENT, "DNS-SD restart needed");
@@ -537,6 +531,46 @@ void MatterComponent::generate_commissioning_codes_() {
   }
 }
 
+// The caller must hold the CHIP stack lock.
+static void log_fabrics() {
+  const auto &fabric_table = chip::Server::GetInstance().GetFabricTable();
+  if (fabric_table.FabricCount() == 0) {
+    ESP_LOGCONFIG(TAG, "  Fabrics: none");
+  } else {
+    ESP_LOGCONFIG(TAG, "  Fabrics:");
+    for (const auto &fabric : fabric_table) {
+      char label[chip::kFabricLabelMaxLengthInBytes + 1] = {0};
+      auto label_span = fabric.GetFabricLabel();
+      memcpy(label, label_span.data(),
+             std::min(label_span.size(), sizeof(label) - 1));
+      uint64_t compressed_fabric_id = fabric.GetCompressedFabricId();
+      uint64_t node_id = fabric.GetNodeId();
+      ESP_LOGCONFIG(
+          TAG,
+          "    [%u] CompressedFabricId: 0x%08" PRIx32 "%08" PRIx32
+          ", NodeId: 0x%08" PRIx32 "%08" PRIx32 " (%" PRIu64 ")"
+          ", VendorId: 0x%04x%s%s",
+          fabric.GetFabricIndex(), (uint32_t)(compressed_fabric_id >> 32),
+          (uint32_t)(compressed_fabric_id), (uint32_t)(node_id >> 32),
+          (uint32_t)(node_id), node_id, (uint16_t)fabric.GetVendorId(),
+          label[0] ? ", Label: " : "", label);
+    }
+  }
+}
+
+void MatterComponent::schedule_fabric_update() {
+  // Log from the main loop because the log buffer for other tasks is too small
+  // for a list of several fabrics.
+  this->defer([this]() {
+    chip::DeviceLayer::PlatformMgr().LockChipStack();
+    log_fabrics();
+    chip::DeviceLayer::PlatformMgr().UnlockChipStack();
+#ifdef USE_TEXT_SENSOR
+    this->publish_fabric_sensors_();
+#endif
+  });
+}
+
 void MatterComponent::dump_config() {
   ESP_LOGCONFIG(TAG, "Matter:");
   if (this->is_failed()) {
@@ -565,29 +599,7 @@ void MatterComponent::dump_config() {
       server.GetCommissioningWindowManager().IsCommissioningWindowOpen()
           ? "open"
           : "closed");
-  const auto &fabric_table = server.GetFabricTable();
-  if (fabric_table.FabricCount() == 0) {
-    ESP_LOGCONFIG(TAG, "  Fabrics: none");
-  } else {
-    ESP_LOGCONFIG(TAG, "  Fabrics:");
-    for (const auto &fabric : fabric_table) {
-      char label[chip::kFabricLabelMaxLengthInBytes + 1] = {0};
-      auto label_span = fabric.GetFabricLabel();
-      memcpy(label, label_span.data(),
-             std::min(label_span.size(), sizeof(label) - 1));
-      uint64_t compressed_fabric_id = fabric.GetCompressedFabricId();
-      uint64_t node_id = fabric.GetNodeId();
-      ESP_LOGCONFIG(
-          TAG,
-          "    [%u] CompressedFabricId: 0x%08" PRIx32 "%08" PRIx32
-          ", NodeId: 0x%08" PRIx32 "%08" PRIx32 " (%" PRIu64 ")"
-          ", VendorId: 0x%04x%s%s",
-          fabric.GetFabricIndex(), (uint32_t)(compressed_fabric_id >> 32),
-          (uint32_t)(compressed_fabric_id), (uint32_t)(node_id >> 32),
-          (uint32_t)(node_id), node_id, (uint16_t)fabric.GetVendorId(),
-          label[0] ? ", Label: " : "", label);
-    }
-  }
+  log_fabrics();
 
   // Don't log the network key, PSKc or Wi-Fi password.
 #if CHIP_DEVICE_CONFIG_ENABLE_THREAD
