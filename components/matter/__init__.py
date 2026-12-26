@@ -73,13 +73,6 @@ def _configure_basic_information(config):
             add_idf_sdkconfig_option(sdk_option, value)
 
 
-def _require_vfs_select(config):
-    """Register VFS select requirement during config validation."""
-    if CORE.is_esp32:
-        require_vfs_select()
-    return config
-
-
 def _truncate(string: str, length: int):
     if len(string) > length:
         _LOGGER.warning(f"{string} got truncated to {length} characters")
@@ -138,7 +131,6 @@ CONFIG_SCHEMA = cv.All(
     ).extend(cv.COMPONENT_SCHEMA),
     cv.only_on_esp32,
     cv.only_with_framework(Framework.ESP_IDF),
-    _require_vfs_select,  # TODO: Only needed when openthread is enabled
 )
 
 
@@ -372,10 +364,26 @@ async def to_code(config: ConfigType):
     # device. If the device supports both, matter.connectivity must be set to resolve this ambiguity.
     if ble_commissioning:
         if connectivity == CONNECTIVITY_THREAD:
+            # OpenThread's main loop uses select() on eventfds. ESPHome's openthread component normally requires
+            # this but it isn't loaded in BLE commissioning mode.
+            require_vfs_select()
+
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_ENABLED", True)
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CLI", False)
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_CONSOLE_ENABLE", False)
             add_idf_sdkconfig_option("CONFIG_OPENTHREAD_SRP_CLIENT", True)
+
+            # TODO: remove this try-except when esphome-matter requires ESPHome >=2026.10.0
+            try:
+                from esphome.components.esp32 import require_mbedtls_tls_extras
+
+                # OpenThread signs SRP updates with deterministic ECDSA. Without it, every update fails on the
+                # device itself with a misleading "SRP update error: internal server error". ESPHome's openthread
+                # component normally requires this but it isn't loaded in BLE commissioning mode.
+                require_mbedtls_tls_extras(("CONFIG_MBEDTLS_ECDSA_DETERMINISTIC",))
+            except ImportError:
+                # Older ESPHome does not trim deterministic ECDSA, nothing to request.
+                pass
         if connectivity == CONNECTIVITY_WIFI:
             # ESPHome's mdns component disables this when `wifi` isn't configured. But connectedhomeip brings up
             # the Wi-Fi station itself after BLE commissioning, and mdns must run on it to make the device discoverable.
