@@ -11,9 +11,12 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <esp_event.h>
 #include <esp_matter_client.h>
+#include <esp_netif.h>
 #include <esp_random.h>
 #include <nvs.h>
 #include <string>
@@ -24,9 +27,16 @@
 #endif // USE_OPENTHREAD
 #include <crypto/CHIPCryptoPAL.h>
 #if CHIP_DEVICE_CONFIG_ENABLE_THREAD
+#ifdef CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
+#include <platform/ESP32/OpenthreadLauncher.h>
+#endif // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
 #include <platform/ESP32/ThreadStackManagerImpl.h>
 #endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD
+#ifdef CONFIG_ENABLE_WIFI_STATION
+#include <platform/ESP32/NetworkCommissioningDriver.h>
+#endif // CONFIG_ENABLE_WIFI_STATION
 #include <lib/support/Base64.h>
+#include <lib/support/logging/CHIPLogging.h>
 #ifdef USE_OPENTHREAD
 #include <openthread/ip6.h>
 #endif // USE_OPENTHREAD
@@ -36,6 +46,7 @@
 
 static const char *const TAG = "matter";
 static const char *const TAG_EVENT = "matter.event";
+static const char *const TAG_CHIP = "chip";
 
 // Keys in the "chip-factory" NVS namespace, matching CHIP's ESP32Config key
 // names.
@@ -154,16 +165,63 @@ namespace esphome::matter {
 MatterComponent *global_matter_component =
     nullptr; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
+static const char *
+connectivity_change_to_string(chip::DeviceLayer::ConnectivityChange change) {
+  switch (change) {
+  case chip::DeviceLayer::kConnectivity_NoChange:
+    return "no_change";
+  case chip::DeviceLayer::kConnectivity_Established:
+    return "established";
+  case chip::DeviceLayer::kConnectivity_Lost:
+    return "lost";
+  default:
+    return "unknown";
+  }
+}
+
+// Replaces CHIP's own ESP32 logging. That uses printf for a part of each
+// message and a tag on the stack, but ESPHome only stores a pointer to the tag
+// when logging from other threads and prints it after the stack has been
+// reused.
+static void chip_log_callback(const char *module, uint8_t category,
+                              const char *msg, va_list args) {
+  char message[256];
+  vsnprintf(message, sizeof(message), msg, args);
+  int level;
+  switch (category) {
+  case chip::Logging::kLogCategory_Error:
+    level = ESPHOME_LOG_LEVEL_ERROR;
+    break;
+  case chip::Logging::kLogCategory_Progress:
+    level = ESPHOME_LOG_LEVEL_DEBUG;
+    break;
+  default:
+    level = ESPHOME_LOG_LEVEL_VERBOSE;
+    break;
+  }
+  esp_log_printf_(level, TAG_CHIP, __LINE__, "[%s] %s", module, message);
+}
+
 static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
   switch (event->Type) {
-  case chip::DeviceLayer::DeviceEventType::kInterfaceIpAddressChanged:
-    ESP_LOGD(TAG_EVENT, "Interface IP Address changed");
+  case chip::DeviceLayer::DeviceEventType::kInterfaceIpAddressChanged: {
+    // This event doesn't contain the address itself. That is logged by the
+    // kESPSystemEvent that precedes it.
+    using chip::DeviceLayer::InterfaceIpChangeType;
+    const auto type = event->InterfaceIpAddressChanged.Type;
+    ESP_LOGD(TAG_EVENT, "Interface IP address changed: %s",
+             type == InterfaceIpChangeType::kIpV4_Assigned   ? "IPv4 assigned"
+             : type == InterfaceIpChangeType::kIpV4_Lost     ? "IPv4 lost"
+             : type == InterfaceIpChangeType::kIpV6_Assigned ? "IPv6 assigned"
+             : type == InterfaceIpChangeType::kIpV6_Lost     ? "IPv6 lost"
+                                                             : "?");
     break;
+  }
   case chip::DeviceLayer::DeviceEventType::kCommissioningComplete:
     ESP_LOGI(TAG_EVENT, "Commissioning complete");
     break;
   case chip::DeviceLayer::DeviceEventType::kFailSafeTimerExpired:
-    ESP_LOGI(TAG_EVENT, "Commissioning failed, fail safe timer expired");
+    ESP_LOGW(TAG_EVENT, "Commissioning failed, fail safe timer expired");
     break;
   case chip::DeviceLayer::DeviceEventType::kCommissioningSessionStarted:
     ESP_LOGI(TAG_EVENT, "Commissioning session started");
@@ -179,25 +237,21 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
     break;
   case chip::DeviceLayer::DeviceEventType::kFabricRemoved:
     ESP_LOGI(TAG_EVENT, "Fabric removed");
-#ifdef USE_TEXT_SENSOR
-    global_matter_component->schedule_fabric_sensor_update();
-#endif
+    global_matter_component->schedule_fabric_update();
     // TODO: reopen commissioning window?
     break;
   case chip::DeviceLayer::DeviceEventType::kFabricWillBeRemoved:
     ESP_LOGI(TAG_EVENT, "Fabric will be removed");
     break;
   case chip::DeviceLayer::DeviceEventType::kFabricUpdated:
-    ESP_LOGI(TAG_EVENT, "Fabric is updated");
-#ifdef USE_TEXT_SENSOR
-    global_matter_component->schedule_fabric_sensor_update();
-#endif
+    // This means a new fabric was added during commissioning. It's still
+    // pending and kFabricCommitted signals that it has become permanent.
+    ESP_LOGD(TAG_EVENT, "Fabric is updated");
+    global_matter_component->schedule_fabric_update();
     break;
   case chip::DeviceLayer::DeviceEventType::kFabricCommitted:
     ESP_LOGI(TAG_EVENT, "Fabric is committed");
-#ifdef USE_TEXT_SENSOR
-    global_matter_component->schedule_fabric_sensor_update();
-#endif
+    global_matter_component->schedule_fabric_update();
     break;
   case chip::DeviceLayer::DeviceEventType::kDnssdRestartNeeded:
     ESP_LOGD(TAG_EVENT, "DNS-SD restart needed");
@@ -206,7 +260,7 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
     ESP_LOGI(TAG_EVENT, "Bindings updated");
     break;
   case chip::DeviceLayer::DeviceEventType::kServerReady:
-    ESP_LOGI(TAG_EVENT, "Server ready!");
+    ESP_LOGI(TAG_EVENT, "Matter Server ready!");
     break;
   case chip::DeviceLayer::DeviceEventType::kSecureSessionEstablished: {
     const auto &s = event->SecureSessionEstablished;
@@ -220,7 +274,9 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
     break;
   }
   case chip::DeviceLayer::DeviceEventType::kWiFiConnectivityChange: // 0x8000
-    ESP_LOGV(TAG_EVENT, "WiFiConnectivityChange");
+    ESP_LOGD(
+        TAG_EVENT, "WiFiConnectivityChange: %s",
+        connectivity_change_to_string(event->WiFiConnectivityChange.Result));
     break;
   case chip::DeviceLayer::DeviceEventType::
       kThreadConnectivityChange: { // 0x8001
@@ -243,7 +299,17 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
   }
   case chip::DeviceLayer::DeviceEventType::
       kInternetConnectivityChange: // 0x8002
-    ESP_LOGV(TAG_EVENT, "InternetConnectivityChange");
+    ESP_LOGD(
+        TAG_EVENT, "InternetConnectivityChange: IPv4 %s, IPv6 %s",
+        connectivity_change_to_string(event->InternetConnectivityChange.IPv4),
+        connectivity_change_to_string(event->InternetConnectivityChange.IPv6));
+    break;
+  case chip::DeviceLayer::DeviceEventType::
+      kCHIPoBLEConnectionEstablished: // 0x8006
+    ESP_LOGD(TAG_EVENT, "BLE connection established");
+    break;
+  case chip::DeviceLayer::DeviceEventType::kCHIPoBLEConnectionClosed: // 0x8007
+    ESP_LOGD(TAG_EVENT, "BLE connection closed");
     break;
   case chip::DeviceLayer::DeviceEventType::kThreadStateChange: { // 0x800B
 #ifdef USE_OPENTHREAD
@@ -293,9 +359,46 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
 #endif // USE_OPENTHREAD
     break;
   }
+  case chip::DeviceLayer::DeviceEventType::
+      kCHIPoBLEAdvertisingChange: { // 0x800D
+    const auto result = event->CHIPoBLEAdvertisingChange.Result;
+    if (result == chip::DeviceLayer::kActivity_Started)
+      ESP_LOGI(TAG_EVENT, "BLE advertising started");
+    else if (result == chip::DeviceLayer::kActivity_Stopped)
+      ESP_LOGI(TAG_EVENT, "BLE advertising stopped");
+    break;
+  }
+  case chip::DeviceLayer::DeviceEventType::kOperationalNetworkEnabled: // 0x8011
+    // Posted when the ConnectNetwork command from the commissioner succeeds.
+    ESP_LOGD(TAG_EVENT, "Operational network enabled");
+    break;
   case chip::DeviceLayer::DeviceEventType::kDnssdInitialized: // 0x8012
     ESP_LOGD(TAG_EVENT, "DnssdInitialized");
     break;
+  case chip::DeviceLayer::DeviceEventType::kBLEDeinitialized: // 0x8017
+    ESP_LOGD(TAG_EVENT, "BLE deinitialized");
+    break;
+  case chip::DeviceLayer::DeviceEventType::kESPSystemEvent: { // 0xC000
+    // Wraps all WIFI_EVENT and IP_EVENT events from ESP-IDF.
+    const auto &esp_event = event->Platform.ESPSystemEvent;
+    if (esp_event.Base == IP_EVENT && esp_event.Id == IP_EVENT_STA_GOT_IP) {
+      const auto &got_ip = esp_event.Data.IpGotIp;
+      ESP_LOGD(TAG_EVENT, "Got IPv4 address " IPSTR " on %s",
+               IP2STR(&got_ip.ip_info.ip),
+               esp_netif_get_ifkey(got_ip.esp_netif));
+    } else if (esp_event.Base == IP_EVENT && esp_event.Id == IP_EVENT_GOT_IP6) {
+      const auto &got_ip = esp_event.Data.IpGotIp6;
+      ESP_LOGD(TAG_EVENT, "Got IPv6 address " IPV6STR " on %s",
+               IPV62STR(got_ip.ip6_info.ip),
+               esp_netif_get_ifkey(got_ip.esp_netif));
+    } else {
+      // IP_EVENT_ETH_GOT_IP also ends up here because CHIP doesn't copy its
+      // payload, so the address and esp_netif pointer are not set.
+      ESP_LOGV(TAG_EVENT, "ESPSystemEvent: %s %" PRId32, esp_event.Base,
+               esp_event.Id);
+    }
+    break;
+  }
   default:
     ESP_LOGV(TAG_EVENT, "0x%04X", event->Type);
     break;
@@ -304,6 +407,8 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
 
 void MatterComponent::setup() {
   global_matter_component = this;
+  chip::Logging::SetLogRedirectCallback(chip_log_callback);
+
   uint16_t discriminator;
   uint32_t passcode;
   if (!load_or_generate_commissioning_data(discriminator, passcode)) {
@@ -357,6 +462,26 @@ void MatterComponent::setup() {
   }
 #endif // USE_OPENTHREAD
 
+#if CHIP_DEVICE_CONFIG_ENABLE_THREAD &&                                        \
+    defined(CONFIG_ESP_MATTER_ENABLE_OPENTHREAD)
+  // Without ESPHome's openthread component, connectedhomeip starts OpenThread
+  // itself and needs to know which radio and NVS partition to use.
+  esp_openthread_platform_config_t thread_config = {};
+  thread_config.radio_config.radio_mode = RADIO_MODE_NATIVE;
+  thread_config.host_config.host_connection_mode = HOST_CONNECTION_MODE_NONE;
+  // Same partition as ESPHome's openthread component, so the Thread network
+  // survives switching between the two.
+  thread_config.port_config.storage_partition_name = "nvs";
+  thread_config.port_config.netif_queue_size = 10;
+  thread_config.port_config.task_queue_size = 10;
+  if (set_openthread_platform_config(&thread_config) != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to configure OpenThread");
+    this->mark_failed();
+    return;
+  }
+#endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD &&
+       // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
+
   /* Matter start */
   esp_err_t err = esp_matter::start(event_callback);
   if (err != ESP_OK) {
@@ -393,8 +518,28 @@ void MatterComponent::setup() {
 }
 
 void MatterComponent::factory_reset() {
-  ESP_LOGW(TAG, "Matter factory reset. Erasing fabric data and rebooting");
-  for (const char *ns : {"chip-config", "chip-counters", "CHIP_KVS"}) {
+  ESP_LOGW(TAG, "Matter factory reset. Erasing Matter data and rebooting");
+
+#ifndef USE_OPENTHREAD
+  // This also erases the network credentials that a controller provided during
+  // BLE commissioning. That's required, because CHIP refuses to be commissioned
+  // to another network while one is stored.
+  if (!this->is_failed()) {
+    // esp-matter restarts the device itself, without running these hooks.
+    App.run_safe_shutdown_hooks();
+    esp_matter::factory_reset();
+    return;
+  }
+#endif // USE_OPENTHREAD
+
+  // With ESPHome's openthread, esp_matter::factory_reset() would also erase its
+  // dataset and SRP key. The border router can refuse the same hostname with a
+  // new key until the old registration expires. This is also the fallback for
+  // when Matter failed to start, because esp-matter needs a running CHIP stack.
+  //
+  // esp_matter_kvs contains the non-volatile attributes, such as StartUpOnOff.
+  for (const char *ns :
+       {"chip-config", "chip-counters", "CHIP_KVS", "esp_matter_kvs"}) {
     nvs_handle_t h;
     if (nvs_open(ns, NVS_READWRITE, &h) == ESP_OK) {
       nvs_erase_all(h);
@@ -411,12 +556,12 @@ void MatterComponent::generate_commissioning_codes_() {
   payload.vendorID = CHIP_DEVICE_CONFIG_DEVICE_VENDOR_ID;
   payload.productID = CHIP_DEVICE_CONFIG_DEVICE_PRODUCT_ID;
   payload.commissioningFlow = chip::CommissioningFlow::kStandard;
-#if defined(USE_OPENTHREAD) || defined(USE_WIFI) || defined(USE_ETHERNET)
+#ifdef CONFIG_ENABLE_CHIPOBLE
+  payload.rendezvousInformation.SetValue(chip::RendezvousInformationFlag::kBLE);
+#else
   payload.rendezvousInformation.SetValue(
       chip::RendezvousInformationFlag::kOnNetwork);
-#else
-  payload.rendezvousInformation.SetValue(chip::RendezvousInformationFlag::kBLE);
-#endif // defined(USE_OPENTHREAD) || defined(USE_WIFI) || defined(USE_ETHERNET)
+#endif // CONFIG_ENABLE_CHIPOBLE
   payload.discriminator.SetLongValue(this->discriminator_);
   payload.setUpPINCode = this->passcode_;
 
@@ -432,6 +577,46 @@ void MatterComponent::generate_commissioning_codes_() {
     this->manual_pairing_code_.clear();
     ESP_LOGE(TAG, "  Failed to generate manual pairing code");
   }
+}
+
+// The caller must hold the CHIP stack lock.
+static void log_fabrics() {
+  const auto &fabric_table = chip::Server::GetInstance().GetFabricTable();
+  if (fabric_table.FabricCount() == 0) {
+    ESP_LOGCONFIG(TAG, "  Fabrics: none");
+  } else {
+    ESP_LOGCONFIG(TAG, "  Fabrics:");
+    for (const auto &fabric : fabric_table) {
+      char label[chip::kFabricLabelMaxLengthInBytes + 1] = {0};
+      auto label_span = fabric.GetFabricLabel();
+      memcpy(label, label_span.data(),
+             std::min(label_span.size(), sizeof(label) - 1));
+      uint64_t compressed_fabric_id = fabric.GetCompressedFabricId();
+      uint64_t node_id = fabric.GetNodeId();
+      ESP_LOGCONFIG(
+          TAG,
+          "    [%u] CompressedFabricId: 0x%08" PRIx32 "%08" PRIx32
+          ", NodeId: 0x%08" PRIx32 "%08" PRIx32 " (%" PRIu64 ")"
+          ", VendorId: 0x%04x%s%s",
+          fabric.GetFabricIndex(), (uint32_t)(compressed_fabric_id >> 32),
+          (uint32_t)(compressed_fabric_id), (uint32_t)(node_id >> 32),
+          (uint32_t)(node_id), node_id, (uint16_t)fabric.GetVendorId(),
+          label[0] ? ", Label: " : "", label);
+    }
+  }
+}
+
+void MatterComponent::schedule_fabric_update() {
+  // Log from the main loop because the log buffer for other tasks is too small
+  // for a list of several fabrics.
+  this->defer([this]() {
+    chip::DeviceLayer::PlatformMgr().LockChipStack();
+    log_fabrics();
+    chip::DeviceLayer::PlatformMgr().UnlockChipStack();
+#ifdef USE_TEXT_SENSOR
+    this->publish_fabric_sensors_();
+#endif
+  });
 }
 
 void MatterComponent::dump_config() {
@@ -462,29 +647,47 @@ void MatterComponent::dump_config() {
       server.GetCommissioningWindowManager().IsCommissioningWindowOpen()
           ? "open"
           : "closed");
-  const auto &fabric_table = server.GetFabricTable();
-  if (fabric_table.FabricCount() == 0) {
-    ESP_LOGCONFIG(TAG, "  Fabrics: none");
+  log_fabrics();
+
+  // Don't log the network key, PSKc or Wi-Fi password.
+#if CHIP_DEVICE_CONFIG_ENABLE_THREAD
+  // Also useful when ESPHome owns OpenThread, because a stored dataset takes
+  // precedence over the one in the YAML config.
+  chip::Thread::OperationalDataset dataset;
+  if (chip::DeviceLayer::ThreadStackMgr().GetThreadProvision(dataset) ==
+      CHIP_NO_ERROR) {
+    char network_name[chip::Thread::kSizeNetworkName + 1] = {0};
+    uint16_t channel = 0;
+    uint16_t pan_id = 0;
+    uint64_t ext_pan_id = 0;
+    (void)dataset.GetNetworkName(network_name);
+    (void)dataset.GetChannel(channel);
+    (void)dataset.GetPanId(pan_id);
+    (void)dataset.GetExtendedPanId(ext_pan_id);
+    ESP_LOGCONFIG(TAG,
+                  "  Thread network: %s, Channel: %u, PanId: 0x%04x"
+                  ", ExtPanId: 0x%08" PRIx32 "%08" PRIx32,
+                  network_name, channel, pan_id, (uint32_t)(ext_pan_id >> 32),
+                  (uint32_t)(ext_pan_id));
   } else {
-    ESP_LOGCONFIG(TAG, "  Fabrics:");
-    for (const auto &fabric : fabric_table) {
-      char label[chip::kFabricLabelMaxLengthInBytes + 1] = {0};
-      auto label_span = fabric.GetFabricLabel();
-      memcpy(label, label_span.data(),
-             std::min(label_span.size(), sizeof(label) - 1));
-      uint64_t compressed_fabric_id = fabric.GetCompressedFabricId();
-      uint64_t node_id = fabric.GetNodeId();
-      ESP_LOGCONFIG(
-          TAG,
-          "    [%u] CompressedFabricId: 0x%08" PRIx32 "%08" PRIx32
-          ", NodeId: 0x%08" PRIx32 "%08" PRIx32 " (%" PRIu64 ")"
-          ", VendorId: 0x%04x%s%s",
-          fabric.GetFabricIndex(), (uint32_t)(compressed_fabric_id >> 32),
-          (uint32_t)(compressed_fabric_id), (uint32_t)(node_id >> 32),
-          (uint32_t)(node_id), node_id, (uint16_t)fabric.GetVendorId(),
-          label[0] ? ", Label: " : "", label);
-    }
+    ESP_LOGCONFIG(TAG, "  Thread network: none");
   }
+#endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD
+#ifdef CONFIG_ENABLE_WIFI_STATION
+  // Usually "none" when ESPHome owns Wi-Fi, but it shows ESPHome's network if
+  // that was already configured when Matter started (e.g. with fast_connect).
+  chip::DeviceLayer::NetworkCommissioning::Network wifi_network;
+  auto *wifi_networks =
+      chip::DeviceLayer::NetworkCommissioning::ESPWiFiDriver::GetInstance()
+          .GetNetworks();
+  if (wifi_networks->Next(wifi_network)) {
+    ESP_LOGCONFIG(TAG, "  Wi-Fi network: %.*s", (int)wifi_network.networkIDLen,
+                  (const char *)wifi_network.networkID);
+  } else {
+    ESP_LOGCONFIG(TAG, "  Wi-Fi network: none");
+  }
+  wifi_networks->Release();
+#endif // CONFIG_ENABLE_WIFI_STATION
   chip::DeviceLayer::PlatformMgr().UnlockChipStack();
 }
 
