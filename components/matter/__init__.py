@@ -7,6 +7,8 @@ from esphome.components.esp32 import (
     add_idf_component,
     add_idf_sdkconfig_option,
     get_esp32_variant,
+    request_bluetooth,
+    request_wifi,
     require_certificate_bundle,
     require_vfs_select,
 )
@@ -167,6 +169,15 @@ def _resolve_connectivity(config: ConfigType) -> str:
                 raise cv.Invalid(
                     f"The {component} component is currently incompatible with matter BLE commissioning mode since it doesn't correctly detect network connectivity. It won't accept any client connections and reboots the device every 15 minutes. Either disable the {component} component or enable at least one of openthread, wifi, or ethernet."
                 )
+        if "esp32_ble" in CORE.loaded_integrations:
+            # Getting Bluedroid to work with matter is a dead-end... esphome should switch over to nimble anyway, so
+            # if you need BLE commissioning and the esp32_ble in the same config, try to talk some sense into the
+            # maintainers of esphome to switch over to nimble ;)
+            raise cv.Invalid(
+                "ESPHome's Bluetooth components can't be combined with matter BLE commissioning mode, because they "
+                "need a different Bluetooth stack. Either remove them, or enable openthread, wifi, or ethernet to "
+                "commission the device over the network instead."
+            )
 
     variant = get_esp32_variant()
     has_wifi_radio = variant_has_wifi(variant)
@@ -385,16 +396,17 @@ async def to_code(config: ConfigType):
                 # Older ESPHome does not trim deterministic ECDSA, nothing to request.
                 pass
         if connectivity == CONNECTIVITY_WIFI:
+            request_wifi()
+
             # ESPHome's mdns component disables this when `wifi` isn't configured. But connectedhomeip brings up
             # the Wi-Fi station itself after BLE commissioning, and mdns must run on it to make the device discoverable.
             # TODO: try to get this fixed in esphome itself
             add_idf_sdkconfig_option("CONFIG_MDNS_PREDEF_NETIF_STA", True)
 
-        # TODO: use CORE.data?
-        add_idf_sdkconfig_option("CONFIG_BT_ENABLED", True)
+        request_bluetooth()
+        # This excludes ESPHome's own BLE components, which need Bluedroid. See _resolve_connectivity().
         add_idf_sdkconfig_option("CONFIG_BT_BLUEDROID_ENABLED", False)
         add_idf_sdkconfig_option("CONFIG_BT_NIMBLE_ENABLED", True)
         add_idf_sdkconfig_option("CONFIG_BT_NIMBLE_ENABLE_CONN_REATTEMPT", False)
-        # TODO: set USE_BLE_ONLY_FOR_COMMISSIONING to false if other esphome components need it?
 
     await register_endpoints(var, config)
