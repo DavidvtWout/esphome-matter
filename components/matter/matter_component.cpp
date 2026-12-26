@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <esp_matter_client.h>
@@ -27,6 +28,7 @@
 #include <platform/ESP32/ThreadStackManagerImpl.h>
 #endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD
 #include <lib/support/Base64.h>
+#include <lib/support/logging/CHIPLogging.h>
 #ifdef USE_OPENTHREAD
 #include <openthread/ip6.h>
 #endif // USE_OPENTHREAD
@@ -36,6 +38,7 @@
 
 static const char *const TAG = "matter";
 static const char *const TAG_EVENT = "matter.event";
+static const char *const TAG_CHIP = "chip";
 
 // Keys in the "chip-factory" NVS namespace, matching CHIP's ESP32Config key
 // names.
@@ -153,6 +156,29 @@ namespace esphome::matter {
 
 MatterComponent *global_matter_component =
     nullptr; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+
+// Replaces CHIP's own ESP32 logging. That uses printf for a part of each
+// message and a tag on the stack, but ESPHome only stores a pointer to the tag
+// when logging from other threads and prints it after the stack has been
+// reused.
+static void chip_log_callback(const char *module, uint8_t category,
+                              const char *msg, va_list args) {
+  char message[256];
+  vsnprintf(message, sizeof(message), msg, args);
+  int level;
+  switch (category) {
+  case chip::Logging::kLogCategory_Error:
+    level = ESPHOME_LOG_LEVEL_ERROR;
+    break;
+  case chip::Logging::kLogCategory_Progress:
+    level = ESPHOME_LOG_LEVEL_DEBUG;
+    break;
+  default:
+    level = ESPHOME_LOG_LEVEL_VERBOSE;
+    break;
+  }
+  esp_log_printf_(level, TAG_CHIP, __LINE__, "[%s] %s", module, message);
+}
 
 static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
   switch (event->Type) {
@@ -304,6 +330,8 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
 
 void MatterComponent::setup() {
   global_matter_component = this;
+  chip::Logging::SetLogRedirectCallback(chip_log_callback);
+
   uint16_t discriminator;
   uint32_t passcode;
   if (!load_or_generate_commissioning_data(discriminator, passcode)) {
