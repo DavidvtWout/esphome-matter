@@ -6,14 +6,13 @@
 
 ESPHome external component adding Matter 1.6 support.
 
-> This project is still in early-development so don't expect a perfectly working setup. Both
-> matter-over-wifi and matter-over-thread are now working. It's possible to commission a
-> device to a matter controller, and lights, switches and sensors are mostly working.
-> Many other device types can also be created and interacted with using on_attribute triggers
-> and set_attribute actions.
+> This project is still in early-development so don't expect a perfectly working setup. Both matter-over-wifi and
+> matter-over-thread are now working. It's possible to commission a device to a matter controller, and lights, switches
+> and sensors are mostly working. Many other device types can also be created and interacted with using on_attribute
+> triggers and set_attribute actions.
 >
-> However, there are still some stability issues, mainly with reconnection after a restart which
-> may take up to a minute.
+> However, there are still some stability issues, mainly with reconnection after a restart which may take up to a
+> minute.
 >
 > Also, keep in mind that the config schema may still change and break existing configurations.
 
@@ -25,11 +24,13 @@ The component requires ESPHome **2026.9.0** or newer and an `ESP32` target built
 
 Connectivity depends on which ESPHome networking components are configured:
 
-- **Matter-over-Wi-Fi**: If `wifi` is configured, Matter announces itself over mDNS and can be commissioned
-  on the network.
+- **Matter-over-Wi-Fi**: If `wifi` is configured, Matter announces itself over mDNS and can be commissioned on the
+  network.
 - **Matter-over-Thread**: Requires the `openthread` component.
 - **Matter-over-Ethernet**: Isn't supported yet and isn't actively being worked on. Feel free to implement it ;)
-- **BLE commissioning**: Currently broken, but this is something that I want to work on. The idea is that esphome-matter falls back to BLE commissioning (the default for most matter devices) when no `wifi`, `openthread`, or `ethernet` component is configured.
+- **BLE commissioning**: Currently broken, but this is something that I want to work on. The idea is that esphome-matter
+  falls back to BLE commissioning (the default for most matter devices) when no `wifi`, `openthread`, or `ethernet`
+  component is configured.
 
 Binding (for example, a button to a light) is working but still has some stability issues. Sometimes it takes a few
 seconds before a command is successfully sent.
@@ -38,9 +39,9 @@ So far, `ESP32-C3`, `ESP32-C5`, `ESP32-C6`, `ESP32-S3` and `ESP32-H2` have been 
 
 # [Commissioning](docs/commissioning.md)
 
-Because ESPHome devices already have their Wi-Fi or Thread credentials from your YAML configuration, commissioning
-works differently than with most other Matter devices. You still need to commission the device to a Matter fabric, but
-this does not happen over BLE (bluetooth) like with most matter devices.
+Because ESPHome devices already have their Wi-Fi or Thread credentials from your YAML configuration, commissioning works
+differently than with most other Matter devices. You still need to commission the device to a Matter fabric, but this
+does not happen over BLE (bluetooth) like with most matter devices.
 
 Add the following text sensor to your config to get the pairing code in Home Assistant:
 
@@ -72,17 +73,20 @@ If you lose access to the Matter controller, you can do a Matter factory reset (
 
 ### Ecosystem specific settings
 
-- **Home Assistant / matterjs server**: Start the matterjs-server with: `matterjs-server --enable-test-net-dcl=true`. Commission the device with the `Commission existing device` option.
-- **Home Assistant Matter app (HA-OS only)**: Check the "Enable test-net DCL usage" box under Settings -> Apps -> Matter Server -> Configuration. If you do not do this, pairing will fail.
-- **Google Home**: Doesn't automatically accept devices with the "test" vendor ID. Follow the [Tasmota guide](https://tasmota.github.io/docs/Matter-with-Google/) to add esphome-matter devices.
+- **Home Assistant / matterjs server**: Start the matterjs-server with: `matterjs-server --enable-test-net-dcl=true`.
+  Commission the device with the `Commission existing device` option.
+- **Home Assistant Matter app (HA-OS only)**: Check the "Enable test-net DCL usage" box under Settings -> Apps -> Matter
+  Server -> Configuration. If you do not do this, pairing will fail.
+- **Google Home**: Doesn't automatically accept devices with the "test" vendor ID. Follow the
+  [Tasmota guide](https://tasmota.github.io/docs/Matter-with-Google/) to add esphome-matter devices.
 
 So far, **IKEA Home Smart**, **Apple Home**, and **Amazon Alexa** have been confirmed to accept esphome-matter devices
 without any special configuration steps. Keep in mind that "accepting" a device doesn't mean supporting it properly. For
-example, IKEA Home Smart only supports a very limited subset of Matter device types. To get most out of the device, share
-it with a fabric that is controlled by Home Assistant.
+example, IKEA Home Smart only supports a very limited subset of Matter device types. To get most out of the device,
+share it with a fabric that is controlled by Home Assistant.
 
-Please [report](https://github.com/DavidvtWout/esphome-matter/discussions/44) any outdated or newly discovered information
-on compatible ecosystems, devices, and device types or issues.
+Please [report](https://github.com/DavidvtWout/esphome-matter/discussions/44) any outdated or newly discovered
+information on compatible ecosystems, devices, and device types or issues.
 
 # Example config
 
@@ -91,8 +95,7 @@ esphome:
   name: matter-device
 
 esp32:
-  # ESPHome defaults to the `esp-idf` toolchain. To use PlatformIO, set:
-  # toolchain: platformio
+  toolchain: esp-idf
   variant: ESP32C6 # Set to your variant
   framework:
     type: esp-idf
@@ -207,16 +210,21 @@ button:
     disabled_by_default: True
 ```
 
-More information about endpoints and a full list of supported device types can be found in [docs/endpoints.md](./docs/endpoints.md)
+More information about endpoints and a full list of supported device types can be found in
+[docs/endpoints.md](./docs/endpoints.md)
 
 # Lights
 
-All four Matter lights are now fully supported by esphome-matter! See [docs/lights.md](./docs/lights.md) for more information.
-Also check out [examples/extended-color-light.yaml](./examples/extended-color-light.yaml) for an example of how to configure a light in esphome-matter.
+All four Matter lights are now fully supported by esphome-matter! See [docs/lights.md](./docs/lights.md) for more
+information. Also check out [examples/extended-color-light.yaml](./examples/extended-color-light.yaml) for an example of
+how to configure a light in esphome-matter.
 
 # Sensors
 
-Matter can expose many ESPHome sensor values. To expose a sensor, first create a device type that supports it and then map sensor ids to it. The supported sensor device types include `temperature_sensor`, `humidity_sensor`, `light_sensor`, `pressure_sensor`, `flow_sensor`, `contact_sensor`, `occupancy_sensor`, and `air_quality_sensor`. See [docs/device-types.md](docs/device-types.md) for a more complete overview of how to configure these sensors.
+Matter can expose many ESPHome sensor values. To expose a sensor, first create a device type that supports it and then
+map sensor ids to it. The supported sensor device types include `temperature_sensor`, `humidity_sensor`, `light_sensor`,
+`pressure_sensor`, `flow_sensor`, `contact_sensor`, `occupancy_sensor`, and `air_quality_sensor`. See
+[docs/device-types.md](docs/device-types.md) for a more complete overview of how to configure these sensors.
 
 The [all-sensors example](examples/all-sensors.yaml) also shows how to expose all supported sensors.
 
@@ -245,7 +253,8 @@ matter.send_command:
 
 ### LevelControl
 
-[LevelControl commands](./docs/actions.md#levelcontrol-cluster) are used for dimming. YAML values can be percentages or raw Matter brightness levels, normally `0` to `254`.
+[LevelControl commands](./docs/actions.md#levelcontrol-cluster) are used for dimming. YAML values can be percentages or
+raw Matter brightness levels, normally `0` to `254`.
 
 The following commands also have a version without `_with_on_off`. These commands don't turn on or off the light.
 
@@ -278,8 +287,11 @@ matter.send_command: some_endpoint.level_control.stop_with_on_off
 
 # Current Limitations
 
-- As this is based on [Espressif's SDK for Matter (esp-matter)](https://components.espressif.com/components/espressif/esp_matter/) any features/functions not supported there in upstream first can not be supported in this project.
-- BLE commissioning is currently broken and if it wasn't, it cannot be combined with the `api` component because of limitations in the ESPHome `network` component.
+- As this is based on
+  [Espressif's SDK for Matter (esp-matter)](https://components.espressif.com/components/espressif/esp_matter/) any
+  features/functions not supported there in upstream first can not be supported in this project.
+- BLE commissioning is currently broken and if it wasn't, it cannot be combined with the `api` component because of
+  limitations in the ESPHome `network` component.
 
 # See Also
 
