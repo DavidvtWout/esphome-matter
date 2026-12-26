@@ -490,8 +490,28 @@ void MatterComponent::setup() {
 }
 
 void MatterComponent::factory_reset() {
-  ESP_LOGW(TAG, "Matter factory reset. Erasing fabric data and rebooting");
-  for (const char *ns : {"chip-config", "chip-counters", "CHIP_KVS"}) {
+  ESP_LOGW(TAG, "Matter factory reset. Erasing Matter data and rebooting");
+
+#ifndef USE_OPENTHREAD
+  // This also erases the network credentials that a controller provided during
+  // BLE commissioning. That's required, because CHIP refuses to be commissioned
+  // to another network while one is stored.
+  if (!this->is_failed()) {
+    // esp-matter restarts the device itself, without running these hooks.
+    App.run_safe_shutdown_hooks();
+    esp_matter::factory_reset();
+    return;
+  }
+#endif // USE_OPENTHREAD
+
+  // With ESPHome's openthread, esp_matter::factory_reset() would also erase its
+  // dataset and SRP key. The border router can refuse the same hostname with a
+  // new key until the old registration expires. This is also the fallback for
+  // when Matter failed to start, because esp-matter needs a running CHIP stack.
+  //
+  // esp_matter_kvs contains the non-volatile attributes, such as StartUpOnOff.
+  for (const char *ns :
+       {"chip-config", "chip-counters", "CHIP_KVS", "esp_matter_kvs"}) {
     nvs_handle_t h;
     if (nvs_open(ns, NVS_READWRITE, &h) == ESP_OK) {
       nvs_erase_all(h);

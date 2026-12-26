@@ -76,8 +76,12 @@ button:
       - matter.factory_reset:
 ```
 
-This keeps the stored setup code, ESPHome preferences, and Wi-Fi or Thread credentials. Pair the device with its Matter
-controllers again after the reset.
+This keeps the stored setup code, ESPHome preferences, and the Wi-Fi or Thread credentials from your ESPHome config.
+Stored Matter attributes, such as `StartUpOnOff`, go back to their defaults. Pair the device with its Matter controllers
+again after the reset.
+
+With [BLE commissioning](#ble-commissioning), the Wi-Fi or Thread credentials came from the Matter controller, so they
+are erased as well. The device can then be commissioned to a different network.
 
 # Commissioners
 
