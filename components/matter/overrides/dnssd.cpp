@@ -13,12 +13,14 @@
 #ifdef USE_OPENTHREAD
 #include <openthread/error.h>
 #include <openthread/srp_client.h>
+#include <platform/CHIPDeviceLayer.h>
 #include <platform/OpenThread/OpenThreadDnssdImpl.h>
 #endif // USE_OPENTHREAD
 #ifdef USE_WIFI
 #include <platform/ESP32/ESP32DnssdImpl.h>
 #endif // USE_WIFI
 
+#include <cinttypes>
 #include <cstring>
 #include <memory>
 #include <new>
@@ -196,6 +198,58 @@ CHIP_ERROR build_srp_service(const chip::Dnssd::DnssdService *service,
   entry->service.mPort = service->mPort;
   return CHIP_NO_ERROR;
 }
+
+// ESPHome doesn't use the SRP client on a border router.
+#ifndef USE_OPENTHREAD_BORDER_ROUTER
+#define MATTER_WAIT_FOR_SRP
+
+constexpr uint32_t SRP_POLL_INTERVAL_MS = 250;
+constexpr uint32_t SRP_REGISTRATION_TIMEOUT_MS = 30000;
+
+struct {
+  chip::Dnssd::DnssdAsyncReturnCallback callback;
+  void *context;
+  uint32_t waited_ms;
+} pending_init{};
+
+// CHIP looks up its subscribers as soon as DNS-SD is initialized. OpenThread
+// sends those queries to the SRP server, so they fail when no server has been
+// found yet. ESPHome owns the only SRP client callback, so poll until its own
+// services are registered.
+void complete_init_when_registered(chip::System::Layer *layer, void *) {
+  bool registered = false;
+  {
+    auto lock = esphome::openthread::InstanceLock::try_acquire(100);
+    if (lock) {
+      otInstance *instance = lock.get_instance();
+      registered = otSrpClientGetHostInfo(instance)->mState ==
+                   OT_SRP_CLIENT_ITEM_STATE_REGISTERED;
+      // Only true when an SRP server has been found.
+      if (otSrpClientIsRunning(instance))
+        pending_init.waited_ms += SRP_POLL_INTERVAL_MS;
+    }
+  }
+
+  if (registered) {
+    ESP_LOGD(TAG, "SRP host registered");
+  } else if (pending_init.waited_ms >= SRP_REGISTRATION_TIMEOUT_MS) {
+    // Lookups can still work when the server refuses the registration.
+    ESP_LOGW(TAG, "SRP host not registered after %" PRIu32 " s, continuing",
+             SRP_REGISTRATION_TIMEOUT_MS / 1000);
+  } else {
+    CHIP_ERROR error = layer->StartTimer(
+        chip::System::Clock::Milliseconds32(SRP_POLL_INTERVAL_MS),
+        complete_init_when_registered, nullptr);
+    if (error == CHIP_NO_ERROR)
+      return;
+    ESP_LOGE(TAG, "Can't wait for SRP registration: %" CHIP_ERROR_FORMAT,
+             error.Format());
+  }
+
+  if (pending_init.callback != nullptr)
+    pending_init.callback(pending_init.context, CHIP_NO_ERROR);
+}
+#endif // USE_OPENTHREAD_BORDER_ROUTER
 #endif // USE_OPENTHREAD
 } // namespace
 
@@ -207,9 +261,15 @@ namespace Dnssd {
 CHIP_ERROR ChipDnssdInit(DnssdAsyncReturnCallback init_callback,
                          DnssdAsyncReturnCallback error_callback,
                          void *context) {
-  ESP_LOGD(TAG, "DNS-SD initialized");
+  ESP_LOGD(TAG, "Initializing DNS-SD");
 #ifdef USE_OPENTHREAD
   // Prevent OpenThreadDnssdInit from being called.
+#ifdef MATTER_WAIT_FOR_SRP
+  pending_init = {init_callback, context, 0};
+  return DeviceLayer::SystemLayer().StartTimer(
+      System::Clock::Milliseconds32(SRP_POLL_INTERVAL_MS),
+      complete_init_when_registered, nullptr);
+#endif // MATTER_WAIT_FOR_SRP
   if (init_callback != nullptr) {
     init_callback(context, CHIP_NO_ERROR);
   }
@@ -220,7 +280,13 @@ CHIP_ERROR ChipDnssdInit(DnssdAsyncReturnCallback init_callback,
 #endif // USE_WIFI
 }
 
-void ChipDnssdShutdown() { ESP_LOGV(TAG, "ChipDnssdShutdown"); }
+void ChipDnssdShutdown() {
+  ESP_LOGV(TAG, "ChipDnssdShutdown");
+#ifdef MATTER_WAIT_FOR_SRP
+  DeviceLayer::SystemLayer().CancelTimer(complete_init_when_registered,
+                                         nullptr);
+#endif // MATTER_WAIT_FOR_SRP
+}
 
 CHIP_ERROR ChipDnssdPublishService(const DnssdService *service,
                                    DnssdPublishCallback callback,
