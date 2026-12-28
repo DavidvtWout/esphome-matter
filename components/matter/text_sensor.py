@@ -11,6 +11,7 @@ from .const import (
     CONF_LABEL,
     CONF_MANUAL_PAIRING_CODE,
     CONF_NODE_ID,
+    CONF_PAIRING_CODE,
     CONF_QR_CODE,
     CONF_VENDOR_ID,
 )
@@ -56,10 +57,17 @@ FABRIC_SCHEMA = cv.All(
 )
 
 CONFIG_SCHEMA = cv.All(
+    # TODO: remove manual_pairing_code in February 2027
+    cv.rename_key(
+        CONF_MANUAL_PAIRING_CODE,
+        CONF_PAIRING_CODE,
+        removed_in="February 2027",
+        component="text_sensor.matter",
+    ),
     cv.Schema(
         {
             cv.GenerateID(): cv.use_id(MatterComponent),
-            cv.Optional(CONF_MANUAL_PAIRING_CODE): text_sensor.text_sensor_schema(
+            cv.Optional(CONF_PAIRING_CODE): text_sensor.text_sensor_schema(
                 icon="mdi:key",
                 entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
@@ -70,14 +78,14 @@ CONFIG_SCHEMA = cv.All(
             **{cv.Optional(key): FABRIC_SCHEMA for key in FABRIC_KEYS},
         }
     ),
-    cv.has_at_least_one_key(CONF_MANUAL_PAIRING_CODE, CONF_QR_CODE, *FABRIC_KEYS),
+    cv.has_at_least_one_key(CONF_PAIRING_CODE, CONF_QR_CODE, *FABRIC_KEYS),
 )
 
 
 async def to_code(config):
     parent = await cg.get_variable(config[CONF_ID])
 
-    if sensor_config := config.get(CONF_MANUAL_PAIRING_CODE):
+    if sensor_config := config.get(CONF_PAIRING_CODE):
         sens = await text_sensor.new_text_sensor(sensor_config)
         cg.add(parent.set_manual_pairing_code_sensor(sens))
 
