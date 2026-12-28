@@ -14,7 +14,6 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
-#include <esp_matter_client.h>
 #include <esp_random.h>
 #include <nvs.h>
 #include <string>
@@ -438,7 +437,6 @@ void MatterComponent::setup() {
   }
 #endif // USE_OPENTHREAD
 
-  esp_matter::client::binding_manager_init();
   replay_attribute_triggers(this);
   this->initialize_endpoint_mappings_();
 #ifdef USE_TEXT_SENSOR
