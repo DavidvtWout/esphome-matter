@@ -137,9 +137,9 @@ ESPHome entities are mapped by subclasses of `MatterEndpointMappingBase` in `com
 
 Matter attaches to the Wi-Fi or OpenThread stack that ESPHome has already started and must not start its own.
 
-`components/matter/overrides/dnssd.cpp` replaces CHIP's DNS-SD platform functions. On Thread it publishes through
-ESPHome's SRP client; on Wi-Fi it delegates to CHIP's ESP32 implementation. The `-Wl,-u,esphome_matter_link_dnssd` flag
-is required, otherwise the linker drops the object.
+On Thread, `components/matter/overrides/dnssd.cpp` replaces CHIP's DNS-SD platform functions to publish through
+ESPHome's SRP client. The `-Wl,-u,esphome_matter_link_dnssd` flag is required, otherwise the linker drops the object. On
+Wi-Fi and Ethernet, CHIP's own implementation is used, which shares the mDNS component with ESPHome.
 
 On Wi-Fi, `setup()` sets CHIP's station mode to `ApplicationControlled` before starting Matter. The CHIP fork keeps that
 mode during its Wi-Fi init, so it only follows the state of the connection and never manages it.

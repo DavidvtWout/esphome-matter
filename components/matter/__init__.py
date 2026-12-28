@@ -232,7 +232,7 @@ async def to_code(config: ConfigType):
     if use_openthread or not has_connectivity:
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_NUM_ADDRESSES", 6)
 
-    if use_openthread or use_wifi:
+    if use_openthread:
         # Force the Matter DNS-SD bridge object into the final link. ESP-IDF may compile component
         # sources that the static-link step still discards unless an exported symbol is referenced.
         cg.add_build_flag("-Wl,-u,esphome_matter_link_dnssd")

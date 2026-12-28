@@ -1,24 +1,17 @@
 #include "esphome/core/defines.h"
-#if defined(USE_MATTER) && (defined(USE_OPENTHREAD) || defined(USE_WIFI))
+#if defined(USE_MATTER) && defined(USE_OPENTHREAD)
 
-#ifdef USE_OPENTHREAD
 #include "esphome/components/openthread/openthread.h"
-#endif // USE_OPENTHREAD
 #include "esphome/core/log.h"
 
 #include <inet/IPAddress.h>
 #include <lib/dnssd/platform/Dnssd.h>
 #include <lib/support/CHIPMem.h>
 #include <lib/support/CodeUtils.h>
-#ifdef USE_OPENTHREAD
 #include <openthread/error.h>
 #include <openthread/srp_client.h>
 #include <platform/CHIPDeviceLayer.h>
 #include <platform/OpenThread/OpenThreadDnssdImpl.h>
-#endif // USE_OPENTHREAD
-#ifdef USE_WIFI
-#include <platform/ESP32/ESP32DnssdImpl.h>
-#endif // USE_WIFI
 
 #include <cinttypes>
 #include <cstring>
@@ -61,7 +54,6 @@ void resolve_callback(void *context, chip::Dnssd::DnssdService *service,
   auto *resolve_context = static_cast<MatterResolveContext *>(context);
 
   if (error != CHIP_NO_ERROR) {
-#ifdef USE_OPENTHREAD
     if (error.IsRange(chip::ChipError::Range::kOpenThread)) {
       otError ot_error = static_cast<otError>(error.GetValue());
       ESP_LOGW(TAG,
@@ -73,7 +65,6 @@ void resolve_callback(void *context, chip::Dnssd::DnssdService *service,
                static_cast<unsigned>(ot_error),
                otThreadErrorToString(ot_error));
     } else
-#endif // USE_OPENTHREAD
       ESP_LOGW(TAG, "Resolve %s.%s.%s failed: %" CHIP_ERROR_FORMAT,
                safe_string(resolve_context->name),
                safe_string(resolve_context->type),
@@ -100,7 +91,6 @@ void resolve_callback(void *context, chip::Dnssd::DnssdService *service,
   chip::Platform::Delete(resolve_context);
 }
 
-#ifdef USE_OPENTHREAD
 const char *protocol_to_srp_suffix(chip::Dnssd::DnssdServiceProtocol protocol) {
   const char *protocol_string = protocol_to_string(protocol);
   return protocol_string[0] == '?' ? nullptr : protocol_string;
@@ -250,7 +240,6 @@ void complete_init_when_registered(chip::System::Layer *layer, void *) {
     pending_init.callback(pending_init.context, CHIP_NO_ERROR);
 }
 #endif // USE_OPENTHREAD_BORDER_ROUTER
-#endif // USE_OPENTHREAD
 } // namespace
 
 extern "C" void esphome_matter_link_dnssd() {}
@@ -262,7 +251,6 @@ CHIP_ERROR ChipDnssdInit(DnssdAsyncReturnCallback init_callback,
                          DnssdAsyncReturnCallback error_callback,
                          void *context) {
   ESP_LOGD(TAG, "Initializing DNS-SD");
-#ifdef USE_OPENTHREAD
   // Prevent OpenThreadDnssdInit from being called.
 #ifdef MATTER_WAIT_FOR_SRP
   pending_init = {init_callback, context, 0};
@@ -274,10 +262,6 @@ CHIP_ERROR ChipDnssdInit(DnssdAsyncReturnCallback init_callback,
     init_callback(context, CHIP_NO_ERROR);
   }
   return CHIP_NO_ERROR;
-#endif // USE_OPENTHREAD
-#ifdef USE_WIFI
-  return EspDnssdInit(init_callback, error_callback, context);
-#endif // USE_WIFI
 }
 
 void ChipDnssdShutdown() {
@@ -299,7 +283,6 @@ CHIP_ERROR ChipDnssdPublishService(const DnssdService *service,
              service->mHostName, service->mPort);
   }
 
-#ifdef USE_OPENTHREAD
   VerifyOrReturnError(service != nullptr, CHIP_ERROR_INVALID_ARGUMENT);
 
   std::unique_ptr<MatterSrpService> entry;
@@ -332,15 +315,10 @@ CHIP_ERROR ChipDnssdPublishService(const DnssdService *service,
              chip_error);
   }
   return chip_error;
-#endif // USE_OPENTHREAD
-#ifdef USE_WIFI
-  return EspDnssdPublishService(service, callback, context);
-#endif // USE_WIFI
 }
 
 CHIP_ERROR ChipDnssdRemoveServices() {
   ESP_LOGD(TAG, "Remove services");
-#ifdef USE_OPENTHREAD
   auto lock = esphome::openthread::InstanceLock::try_acquire(2000);
   VerifyOrReturnError(static_cast<bool>(lock), CHIP_ERROR_INCORRECT_STATE);
 
@@ -350,15 +328,10 @@ CHIP_ERROR ChipDnssdRemoveServices() {
     entry->invalid = true;
   }
   return CHIP_NO_ERROR;
-#endif // USE_OPENTHREAD
-#ifdef USE_WIFI
-  return EspDnssdRemoveServices();
-#endif // USE_WIFI
 }
 
 CHIP_ERROR ChipDnssdFinalizeServiceUpdate() {
   ESP_LOGD(TAG, "Finalize service update");
-#ifdef USE_OPENTHREAD
   auto lock = esphome::openthread::InstanceLock::try_acquire(2000);
   VerifyOrReturnError(static_cast<bool>(lock), CHIP_ERROR_INCORRECT_STATE);
 
@@ -373,7 +346,6 @@ CHIP_ERROR ChipDnssdFinalizeServiceUpdate() {
       ++it;
     }
   }
-#endif // USE_OPENTHREAD
   return CHIP_NO_ERROR;
 }
 
@@ -384,14 +356,8 @@ CHIP_ERROR ChipDnssdBrowse(const char *type, DnssdServiceProtocol protocol,
                            intptr_t *browse_identifier) {
   ESP_LOGD(TAG, "Browse type=%s protocol=%s", type != nullptr ? type : "(null)",
            protocol_to_string(protocol));
-#ifdef USE_OPENTHREAD
   return OpenThreadDnssdBrowse(type, protocol, address_type, interface,
                                callback, context, browse_identifier);
-#endif // USE_OPENTHREAD
-#ifdef USE_WIFI
-  return EspDnssdBrowse(type, protocol, address_type, interface, callback,
-                        context, browse_identifier);
-#endif // USE_WIFI
 }
 
 CHIP_ERROR ChipDnssdStopBrowse(intptr_t) { return CHIP_ERROR_NOT_IMPLEMENTED; }
@@ -418,14 +384,8 @@ CHIP_ERROR ChipDnssdResolve(DnssdService *service,
   resolve_context->type[sizeof(resolve_context->type) - 1] = '\0';
   resolve_context->protocol = service->mProtocol;
 
-#ifdef USE_OPENTHREAD
   CHIP_ERROR error = OpenThreadDnssdResolve(service, interface,
                                             resolve_callback, resolve_context);
-#endif // USE_OPENTHREAD
-#ifdef USE_WIFI
-  CHIP_ERROR error =
-      EspDnssdResolve(service, interface, resolve_callback, resolve_context);
-#endif // USE_WIFI
   if (error != CHIP_NO_ERROR) {
     ESP_LOGW(TAG, "Resolve start failed: %" CHIP_ERROR_FORMAT, error.Format());
     chip::Platform::Delete(resolve_context);
@@ -443,4 +403,4 @@ CHIP_ERROR ChipDnssdReconfirmRecord(const char *hostname, chip::Inet::IPAddress,
 } // namespace Dnssd
 } // namespace chip
 
-#endif // USE_MATTER && (USE_OPENTHREAD || USE_WIFI)
+#endif // USE_MATTER && USE_OPENTHREAD
