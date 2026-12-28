@@ -46,7 +46,7 @@ AUTO_LOAD = ["network"]
 MIN_ESPHOME_VERSION = "2026.9.0"
 # Used by CI: tools/esp-matter-version parses this file to get the version for the esp-matter
 # cache key. Don't rename this constant and keep it a plain string.
-ESP_MATTER_VERSION = "1.6.1~4"
+ESP_MATTER_VERSION = "1.6.1~6"
 
 
 def _configure_basic_information(config):
