@@ -267,3 +267,9 @@ async def to_code(config: ConfigType):
         # TODO: stop api from restarting device in commissioning mode?
 
     await register_endpoints(var, config)
+
+    if use_openthread or not has_connectivity:
+        # Optional in the Matter spec, but controllers use it to show the Thread network name and routing role.
+        add_idf_sdkconfig_option(
+            "CONFIG_SUPPORT_THREAD_NETWORK_DIAGNOSTICS_CLUSTER", True
+        )
