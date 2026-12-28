@@ -23,9 +23,9 @@ Connectivity depends on which ESPHome networking components are configured:
   network.
 - **Matter-over-Thread**: Requires the `openthread` component.
 - **Matter-over-Ethernet**: Isn't supported yet and isn't actively being worked on. Feel free to implement it ;)
-- **BLE commissioning**: Currently broken, but this is something that I want to work on. The idea is that esphome-matter
-  falls back to BLE commissioning (the default for most matter devices) when no `wifi`, `openthread`, or `ethernet`
-  component is configured.
+- **BLE commissioning**: Without `openthread`, `wifi` or `ethernet`, esphome-matter falls back to BLE commissioning (the
+  default for most matter devices). Devices with both Wi-Fi and Thread also need the `matter.connectivity` option to
+  resolve ambiguity. See [BLE commissioning](docs/commissioning.md#ble-commissioning).
 
 So far, `ESP32-C3`, `ESP32-C5`, `ESP32-C6`, `ESP32-S3` and `ESP32-H2` have been tested and confirmed to work.
 
@@ -108,6 +108,7 @@ wifi: ...
 openthread: ...
 
 matter:
+  # connectivity: thread, wifi or ethernet. In most cases there is no ambiguity and this option can be ignored.
   # vendor_name: defaults to ESPHome
   # vendor_id: defaults to 0xFFF1 (test vendor)
   # product_name: defaults to esphome.name (truncated to 32 characters)
@@ -282,8 +283,8 @@ matter.send_command: some_endpoint.level_control.stop_with_on_off
 - As this is based on
   [Espressif's SDK for Matter (esp-matter)](https://components.espressif.com/components/espressif/esp_matter/) any
   features/functions not supported there in upstream first can not be supported in this project.
-- BLE commissioning is currently broken and if it wasn't, it cannot be combined with the `api` component because of
-  limitations in the ESPHome `network` component.
+- When the device is commissioned via BLE, the `api` component can't be used. This is a limitation in esphome itself and
+  I'll try to upstream a fix for this some time.
 
 # See Also
 

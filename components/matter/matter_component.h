@@ -33,6 +33,10 @@ public:
 
   void factory_reset();
 
+  // Logs the fabrics and updates the fabric sensors from the main loop. Safe to
+  // call from the Matter thread.
+  void schedule_fabric_update();
+
 #ifdef USE_TEXT_SENSOR
   void set_manual_pairing_code_sensor(text_sensor::TextSensor *sensor) {
     this->manual_pairing_code_sensor_ = sensor;
@@ -47,7 +51,6 @@ public:
   void set_fabric_node_id_sensor(size_t slot, text_sensor::TextSensor *sensor);
   void set_fabric_vendor_id_sensor(size_t slot,
                                    text_sensor::TextSensor *sensor);
-  void schedule_fabric_sensor_update();
 #endif
 
   // Register Matter endpoints
@@ -110,13 +113,10 @@ public:
   }
 
 private:
-  void generate_commissioning_codes_();
   // Defined in matter_endpoints.cpp
   bool create_endpoints_(esp_matter::node_t *node);
   void initialize_endpoint_mappings_();
 
-  uint16_t discriminator_{0};
-  uint32_t passcode_{0};
   std::string manual_pairing_code_;
   std::string qr_code_;
 #ifdef USE_TEXT_SENSOR

@@ -50,18 +50,16 @@ static void client_invoke_cb(esp_matter::client::peer_device_t *peer_device,
   // the node it came from; without it, fan-out to several bound nodes produces
   // indistinguishable lines. Captured rather than passed through send_request's
   // void *ctx because a 64-bit NodeId does not fit in a 32-bit pointer.
-  const uint64_t node_id = static_cast<uint64_t>(peer_device->GetDeviceId());
+  const uint64_t node_id = peer_device->GetDeviceId();
   ESP_LOGV(TAG, "Sending request to node=%" PRIu64, node_id);
   esp_matter::client::interaction::invoke::send_request(
       nullptr, peer_device, req_handle->command_path, cmd_data,
       [node_id](void *, const chip::app::ConcreteCommandPath &path,
                 const chip::app::StatusIB &status, chip::TLV::TLVReader *) {
         ESP_LOGD(TAG,
-                 "Response: node=%" PRIu64
-                 " endpoint=%u cluster=%lu command=%lu status=0x%02x",
-                 node_id, static_cast<unsigned>(path.mEndpointId),
-                 static_cast<unsigned long>(path.mClusterId),
-                 static_cast<unsigned long>(path.mCommandId),
+                 "Response: node=%" PRIu64 " endpoint=%u cluster=%" PRIu32
+                 " command=%" PRIu32 " status=0x%02x",
+                 node_id, path.mEndpointId, path.mClusterId, path.mCommandId,
                  static_cast<unsigned>(status.mStatus));
       },
       [node_id](void *, CHIP_ERROR error) {
@@ -99,9 +97,8 @@ void send_command(uint16_t endpoint_id, chip::ClusterId cluster,
   if (esp_matter::cluster::get(endpoint_id, cluster) == nullptr) {
     ESP_LOGW(TAG,
              "Cannot send command of unavailable cluster: endpoint=%u "
-             "cluster=%lu command=%lu",
-             endpoint_id, static_cast<unsigned long>(cluster),
-             static_cast<unsigned long>(command));
+             "cluster=%" PRIu32 " command=%" PRIu32,
+             endpoint_id, cluster, command);
     return;
   }
 
@@ -113,23 +110,23 @@ void send_command(uint16_t endpoint_id, chip::ClusterId cluster,
       if (!node_ids.empty())
         node_ids += ",";
       char node_id[21];
-      snprintf(node_id, sizeof(node_id), "%" PRIu64,
-               static_cast<uint64_t>(entry.nodeId));
+      snprintf(node_id, sizeof(node_id), "%" PRIu64, entry.nodeId);
       node_ids += node_id;
     }
   }
 
   if (node_ids.empty()) {
-    ESP_LOGW(TAG, "No bound nodes for endpoint=%u cluster=%lu", endpoint_id,
-             static_cast<uint32_t>(cluster));
+    ESP_LOGW(TAG,
+             "No bound nodes for endpoint=%u cluster=%" PRIu32
+             " command=%" PRIu32,
+             endpoint_id, cluster, command);
     return;
   }
-  ESP_LOGD(
-      TAG,
-      "Sending command: nodes=[%s] endpoint=%u cluster=%lu command=%lu data=%s",
-      node_ids.c_str(), endpoint_id, static_cast<uint32_t>(cluster),
-      static_cast<uint32_t>(command),
-      command_data != nullptr ? command_data : "{}");
+  ESP_LOGD(TAG,
+           "Sending command: nodes=[%s] endpoint=%u cluster=%" PRIu32
+           " command=%" PRIu32 " data=%s",
+           node_ids.c_str(), endpoint_id, cluster, command,
+           command_data != nullptr ? command_data : "{}");
 
   esp_matter::client::request_handle_t req;
   req.type = esp_matter::client::INVOKE_CMD;
@@ -156,9 +153,9 @@ void send_event(uint16_t endpoint_id, chip::ClusterId cluster,
   if (cluster_ptr == nullptr ||
       esp_matter::event::get(cluster_ptr, event) == nullptr) {
     ESP_LOGW(TAG,
-             "Cannot send unavailable event: endpoint=%u cluster=%lu event=%lu",
-             endpoint_id, static_cast<unsigned long>(cluster),
-             static_cast<unsigned long>(event));
+             "Cannot send unavailable event: endpoint=%u cluster=%" PRIu32
+             " event=%" PRIu32,
+             endpoint_id, cluster, event);
     return;
   }
 
@@ -166,14 +163,15 @@ void send_event(uint16_t endpoint_id, chip::ClusterId cluster,
       &writer, options, event_number);
   if (err != CHIP_NO_ERROR) {
     ESP_LOGW(TAG,
-             "Send event failed: endpoint=%u cluster=%lu event=%lu error=%s",
-             endpoint_id, static_cast<unsigned long>(cluster),
-             static_cast<unsigned long>(event), err.AsString());
+             "Send event failed: endpoint=%u cluster=%" PRIu32 " event=%" PRIu32
+             " error=%s",
+             endpoint_id, cluster, event, err.AsString());
     return;
   }
-  ESP_LOGD(TAG, "Sent event: endpoint=%u cluster=%lu event=%lu number=%" PRIu64,
-           endpoint_id, static_cast<unsigned long>(cluster),
-           static_cast<unsigned long>(event), event_number);
+  ESP_LOGD(TAG,
+           "Sent event: endpoint=%u cluster=%" PRIu32 " event=%" PRIu32
+           " number=%" PRIu64,
+           endpoint_id, cluster, event, event_number);
 }
 
 } // namespace esphome::matter

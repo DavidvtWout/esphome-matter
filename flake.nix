@@ -27,6 +27,11 @@
           hooks.prettier = {
             enable = true;
             files = "\\.(md|yaml)$";
+            excludes = [ "^docs/generated/" ];
+            settings = {
+              print-width = 120;
+              prose-wrap = "always";
+            };
           };
           hooks.nixfmt.enable = true;
           hooks.ruff = {

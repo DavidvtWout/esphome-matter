@@ -9,7 +9,6 @@
 #endif
 
 #include <cstddef>
-#include <string>
 
 namespace esphome::matter {
 
@@ -23,8 +22,6 @@ struct MatterFabricSensorRegistration {
   text_sensor::TextSensor *vendor_id{nullptr};
 };
 #endif
-
-std::string format_manual_pairing_code(const std::string &code);
 
 } // namespace esphome::matter
 

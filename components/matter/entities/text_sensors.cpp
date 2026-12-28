@@ -3,6 +3,7 @@
 #ifdef USE_MATTER
 
 #ifdef USE_TEXT_SENSOR
+#include "../commissioning/pairing_code.h"
 #include "../matter_component.h"
 
 #include <app/server/Server.h>
@@ -10,16 +11,11 @@
 
 #include <cinttypes>
 #include <cstdio>
+#include <string>
 #include <vector>
 #endif
 
 namespace esphome::matter {
-
-std::string format_manual_pairing_code(const std::string &code) {
-  if (code.length() != 11)
-    return code;
-  return code.substr(0, 4) + "-" + code.substr(4, 3) + "-" + code.substr(7, 4);
-}
 
 #ifdef USE_TEXT_SENSOR
 void MatterComponent::publish_commissioning_code_sensors_() {
@@ -30,10 +26,6 @@ void MatterComponent::publish_commissioning_code_sensors_() {
   }
   if (this->qr_code_sensor_ != nullptr && !this->qr_code_.empty())
     this->qr_code_sensor_->publish_state(this->qr_code_);
-}
-
-void MatterComponent::schedule_fabric_sensor_update() {
-  this->defer([this]() { this->publish_fabric_sensors_(); });
 }
 
 MatterFabricSensorRegistration &

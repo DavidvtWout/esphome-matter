@@ -28,12 +28,11 @@ external_components:
 
 logger:
 
-api:
-
 network:
   enable_ipv6: true
 
 matter:
+  connectivity: thread
   endpoints:
     1:
       on_off_light_switch:
