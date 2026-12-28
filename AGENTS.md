@@ -135,13 +135,14 @@ ESPHome entities are mapped by subclasses of `MatterEndpointMappingBase` in `com
 
 ### ESPHome owns the network stacks
 
-Matter attaches to the Wi-Fi or OpenThread stack that ESPHome has already started and must not start its own. The code
-in `components/matter/overrides/` makes this possible:
+Matter attaches to the Wi-Fi or OpenThread stack that ESPHome has already started and must not start its own.
 
-- `dnssd.cpp` replaces CHIP's weak DNS-SD platform functions. On Thread it publishes through ESPHome's SRP client; on
-  Wi-Fi it delegates to CHIP's ESP32 implementation. The `-Wl,-u,esphome_matter_link_dnssd` flag is required, otherwise
-  the linker drops the object.
-- `wifi_stack.cpp` wraps CHIP's Wi-Fi init with `-Wl,--wrap` flags on mangled symbol names, set in `__init__.py`.
+`components/matter/overrides/dnssd.cpp` replaces CHIP's DNS-SD platform functions. On Thread it publishes through
+ESPHome's SRP client; on Wi-Fi it delegates to CHIP's ESP32 implementation. The `-Wl,-u,esphome_matter_link_dnssd` flag
+is required, otherwise the linker drops the object.
+
+On Wi-Fi, `setup()` sets CHIP's station mode to `ApplicationControlled` before starting Matter. The CHIP fork keeps that
+mode during its Wi-Fi init, so it only follows the state of the connection and never manages it.
 
 On Thread, `CONFIG_ESP_MATTER_ENABLE_OPENTHREAD` is off, so `setup()` attaches CHIP to the existing instance and starts
 the DNS-SD advertiser itself. Don't reintroduce linker wraps for `openthread_init_stack` or `openthread_launch_task`,

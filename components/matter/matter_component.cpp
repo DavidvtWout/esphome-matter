@@ -32,6 +32,9 @@
 #ifdef USE_OPENTHREAD
 #include <openthread/ip6.h>
 #endif // USE_OPENTHREAD
+#ifdef USE_WIFI
+#include <platform/ConnectivityManager.h>
+#endif // USE_WIFI
 #include <setup_payload/ManualSetupPayloadGenerator.h>
 #include <setup_payload/QRCodeSetupPayloadGenerator.h>
 #include <setup_payload/SetupPayload.h>
@@ -384,6 +387,25 @@ void MatterComponent::setup() {
     return;
   }
 #endif // USE_OPENTHREAD
+
+#ifdef USE_WIFI
+  // ESPHome owns the Wi-Fi connection. This must be set before Matter starts,
+  // otherwise connectedhomeip tries to manage the connection itself.
+  // This requires the connectedhomeip fork: upstream's InitWiFi() resets the
+  // mode, without any error.
+  CHIP_ERROR wifi_error =
+      chip::DeviceLayer::ConnectivityMgr().SetWiFiStationMode(
+          chip::DeviceLayer::ConnectivityManager::
+              kWiFiStationMode_ApplicationControlled);
+  if (wifi_error != CHIP_NO_ERROR) {
+    ESP_LOGE(TAG,
+             "Failed to set Wi-Fi station mode to application-controlled: "
+             "%" CHIP_ERROR_FORMAT,
+             wifi_error.Format());
+    this->mark_failed();
+    return;
+  }
+#endif // USE_WIFI
 
   /* Matter start */
   esp_err_t err = esp_matter::start(event_callback);
