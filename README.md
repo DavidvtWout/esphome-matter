@@ -230,7 +230,7 @@ See [docs/actions.md](./docs/actions.md) for a more complete overview of availab
 
 ```yaml
 # Turn off, turn on, or toggle a bound device.
-matter.send_command: some_endpoint.on_off.on
+matter.send_command: some_endpoint.on_off.off
 matter.send_command: some_endpoint.on_off.on
 matter.send_command: some_endpoint.on_off.toggle
 
