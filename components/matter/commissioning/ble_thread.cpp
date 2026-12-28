@@ -10,19 +10,17 @@
 #include <sdkconfig.h>
 
 #include <platform/CHIPDeviceLayer.h>
-#if CHIP_DEVICE_CONFIG_ENABLE_THREAD &&                                        \
-    defined(CONFIG_ESP_MATTER_ENABLE_OPENTHREAD)
+#if CHIP_DEVICE_CONFIG_ENABLE_THREAD && defined(CONFIG_ESP_MATTER_ENABLE_OPENTHREAD)
 #include <openthread/srp_client.h>
 #include <openthread/thread.h>
 #include <platform/ESP32/OpenthreadLauncher.h>
 #include <platform/ESP32/ThreadStackManagerImpl.h>
-#endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD &&
-       // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
+#endif  // CHIP_DEVICE_CONFIG_ENABLE_THREAD &&
+        // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
 
 namespace esphome::matter {
 
-#if CHIP_DEVICE_CONFIG_ENABLE_THREAD &&                                        \
-    defined(CONFIG_ESP_MATTER_ENABLE_OPENTHREAD)
+#if CHIP_DEVICE_CONFIG_ENABLE_THREAD && defined(CONFIG_ESP_MATTER_ENABLE_OPENTHREAD)
 
 static const char *const TAG = "matter";
 
@@ -47,8 +45,7 @@ static void set_srp_host_name() {
   thread.UnlockThreadStack();
 
   if (error != OT_ERROR_NONE)
-    ESP_LOGW(TAG, "Failed to set the SRP host name to %s: %s", name,
-             otThreadErrorToString(error));
+    ESP_LOGW(TAG, "Failed to set the SRP host name to %s: %s", name, otThreadErrorToString(error));
 }
 
 // Runs on the Matter task. Schedule this after starting Matter, so it runs
@@ -61,14 +58,12 @@ static void setup_srp_host_name(intptr_t) {
   // when the device moves to another Thread network.
   CHIP_ERROR error = chip::DeviceLayer::PlatformMgr().AddEventHandler(
       [](const chip::DeviceLayer::ChipDeviceEvent *event, intptr_t) {
-        if (event->Type ==
-            chip::DeviceLayer::DeviceEventType::kDnssdInitialized)
+        if (event->Type == chip::DeviceLayer::DeviceEventType::kDnssdInitialized)
           set_srp_host_name();
       },
       0);
   if (error != CHIP_NO_ERROR)
-    ESP_LOGE(TAG, "Failed to add SRP event handler: %" CHIP_ERROR_FORMAT,
-             error.Format());
+    ESP_LOGE(TAG, "Failed to add SRP event handler: %" CHIP_ERROR_FORMAT, error.Format());
 
   // If a server was already found, connectedhomeip may have set its own name.
   // That can still be replaced until OpenThread registers it.
@@ -106,25 +101,22 @@ static void unregister_srp_host(intptr_t) {
   while (error == OT_ERROR_NONE && !removed && millis() - start < TIMEOUT_MS) {
     delay(20);
     thread.LockThreadStack();
-    removed = otSrpClientGetHostInfo(instance)->mState ==
-              OT_SRP_CLIENT_ITEM_STATE_REMOVED;
+    removed = otSrpClientGetHostInfo(instance)->mState == OT_SRP_CLIENT_ITEM_STATE_REMOVED;
     thread.UnlockThreadStack();
   }
 
   if (removed) {
     ESP_LOGI(TAG, "Unregistered from the SRP server");
   } else {
-    ESP_LOGW(TAG,
-             "Failed to unregister from the SRP server. The border router may "
-             "refuse this device until the old registration expires");
+    ESP_LOGW(TAG, "Failed to unregister from the SRP server. The border router may "
+                  "refuse this device until the old registration expires");
   }
 
   // connectedhomeip publishes its services again after a removal. Without
   // Thread, that can't reach the border router anymore.
   CHIP_ERROR disable_error = thread.SetThreadEnabled(false);
   if (disable_error != CHIP_NO_ERROR)
-    ESP_LOGW(TAG, "Failed to disable Thread: %" CHIP_ERROR_FORMAT,
-             disable_error.Format());
+    ESP_LOGW(TAG, "Failed to disable Thread: %" CHIP_ERROR_FORMAT, disable_error.Format());
 }
 
 bool configure_ble_thread() {
@@ -146,22 +138,16 @@ bool configure_ble_thread() {
 }
 
 void schedule_srp_host_name() {
-  CHIP_ERROR error =
-      chip::DeviceLayer::PlatformMgr().ScheduleWork(setup_srp_host_name, 0);
+  CHIP_ERROR error = chip::DeviceLayer::PlatformMgr().ScheduleWork(setup_srp_host_name, 0);
   if (error != CHIP_NO_ERROR) {
-    ESP_LOGE(
-        TAG,
-        "Failed to schedule setting the SRP host name: %" CHIP_ERROR_FORMAT,
-        error.Format());
+    ESP_LOGE(TAG, "Failed to schedule setting the SRP host name: %" CHIP_ERROR_FORMAT, error.Format());
   }
 }
 
 void schedule_srp_unregistration() {
-  CHIP_ERROR error =
-      chip::DeviceLayer::PlatformMgr().ScheduleWork(unregister_srp_host, 0);
+  CHIP_ERROR error = chip::DeviceLayer::PlatformMgr().ScheduleWork(unregister_srp_host, 0);
   if (error != CHIP_NO_ERROR) {
-    ESP_LOGE(TAG, "Failed to schedule SRP unregistration: %" CHIP_ERROR_FORMAT,
-             error.Format());
+    ESP_LOGE(TAG, "Failed to schedule SRP unregistration: %" CHIP_ERROR_FORMAT, error.Format());
   }
 }
 
@@ -171,9 +157,9 @@ bool configure_ble_thread() { return true; }
 void schedule_srp_host_name() {}
 void schedule_srp_unregistration() {}
 
-#endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD &&
-       // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
+#endif  // CHIP_DEVICE_CONFIG_ENABLE_THREAD &&
+        // CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
 
-} // namespace esphome::matter
+}  // namespace esphome::matter
 
-#endif // USE_MATTER
+#endif  // USE_MATTER

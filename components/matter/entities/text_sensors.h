@@ -23,6 +23,6 @@ struct MatterFabricSensorRegistration {
 };
 #endif
 
-} // namespace esphome::matter
+}  // namespace esphome::matter
 
-#endif // USE_MATTER
+#endif  // USE_MATTER

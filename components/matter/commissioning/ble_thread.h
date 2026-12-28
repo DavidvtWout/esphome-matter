@@ -20,6 +20,6 @@ void schedule_srp_host_name();
 // Removes the device from the border router's SRP server, for a factory reset.
 void schedule_srp_unregistration();
 
-} // namespace esphome::matter
+}  // namespace esphome::matter
 
-#endif // USE_MATTER
+#endif  // USE_MATTER
