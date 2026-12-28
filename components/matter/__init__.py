@@ -70,7 +70,7 @@ def _configure_basic_information(config):
 
 def _truncate(string: str, length: int):
     if len(string) > length:
-        _LOGGER.warning("%s got truncated to %s characters", string, length)
+        _LOGGER.warning(f"{string} got truncated to {length} characters")
         return string[:length]
     return string
 

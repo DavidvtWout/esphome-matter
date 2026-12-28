@@ -42,6 +42,7 @@ select = [
 
 ignore = [
   "E501", # line too long
+  "G004", # Logging statement uses f-string
   "PLC0415", # `import` should be at the top-level of a file
   "PLR0911", # Too many return statements ({returns} > {max_returns})
   "PLR0912", # Too many branches ({branches} > {max_branches})
