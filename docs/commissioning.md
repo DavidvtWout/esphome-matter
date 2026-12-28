@@ -5,8 +5,11 @@ How a device is commissioned depends on whether it already has Wi-Fi or Thread c
 - **Without either of these**, the device is commissioned over Bluetooth (BLE). See
   [BLE commissioning](#ble-commissioning).
 
+### Pairing code
+
 After flashing the device, a commission code is generated and shown (SetupQRCode). Copy this code or click the link and
-scan the QR-code.
+scan the QR-code. This only works when you flash it via USB/serial or an already established connection (not BLE
+commissioning mode)
 
 ```
 [C][matter]: Matter:
@@ -17,10 +20,28 @@ scan the QR-code.
 [C][matter]:   Fabrics: none
 ```
 
+If you don't have access to the esphome logs output, you can also set pairing code in the device config:
+
+```yaml
+matter:
+  # This is the default pairing code (discriminator: 3840, passcode: 20202021). If you're gonna
+  # copy this example, set the pairing code to something else.
+  pairing_code: 3497-011-2332
+```
+
+This is obviously less secure than letting the device generate a random passcode. But it's also not a huge problem
+because the pairing code is only used once during commissioning.
+
+Note: On first startup, a random pairing code is generated and stored in NVS. Setting a pairing code only temporarily
+overrides the pairing code and when removed from the config, esphome-matter falls back to the pairing code from NVS.
+This is mostly irrelevant except when re-commissioning the device.
+
+`matter.factory_reset` makes the device forget all fabrics but is keeps the randomly generated pairing codes.
+
 ## BLE commissioning
 
-Leave out both `openthread`, `wifi` and `ethernet` to commission the device over BLE, like most Matter devices. The
-Matter controller then provides the Wi-Fi or Thread credentials during commissioning.
+Leave out `openthread`, `wifi` and `ethernet` to commission the device over BLE, like most Matter devices. The Matter
+controller then provides the Wi-Fi or Thread credentials during commissioning.
 
 The firmware only includes one of the two networks. On devices with a single radio, esphome-matter picks the right one.
 Devices that have both Wi-Fi and Thread, such as the ESP32-C5 and ESP32-C6, need the `connectivity` option:

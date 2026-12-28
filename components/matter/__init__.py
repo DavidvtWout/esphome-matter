@@ -26,6 +26,7 @@ from esphome.loader import get_component
 from esphome.types import ConfigType
 
 from .actions import register_bound_command_actions
+from .commissioning.pairing_code import decode_pairing_code, validate_pairing_code
 from .const import *
 from .endpoints import (
     ENDPOINT_SCHEMA,
@@ -82,18 +83,6 @@ def _truncate(string: str, length: int):
     return string
 
 
-def _validate_passcode(value):
-    # Matter spec section 5.1.7.1: these passcodes are explicitly forbidden.
-    forbidden = {12345678, 87654321} | set(x * 11111111 for x in range(10))
-
-    value = cv.int_(value)
-    if not (0 < value <= 99999998) or value in forbidden:
-        raise cv.Invalid(
-            f"Passcode {value} is not allowed by the Matter specification (section 5.1.7.1)"
-        )
-    return value
-
-
 CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
@@ -102,8 +91,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_CONNECTIVITY): cv.one_of(
                 "wifi", "thread", "ethernet", lower=True
             ),
-            cv.Optional(CONF_DISCRIMINATOR): cv.int_range(min=0, max=4095),
-            cv.Optional(CONF_PASSCODE): _validate_passcode,
+            cv.Optional(CONF_PAIRING_CODE): validate_pairing_code,
             # Vendor name
             cv.Optional(CONF_VENDOR_NAME, default="ESPHome"): cv.All(
                 cv.string_strict, cv.Length(min=1, max=32)
@@ -309,10 +297,13 @@ async def to_code(config: ConfigType):
         # Older ESPHome does not trim CCM, nothing to request.
         pass
 
-    if CONF_DISCRIMINATOR in config:
-        cg.add_define("MATTER_DISCRIMINATOR", config[CONF_DISCRIMINATOR])
-    if CONF_PASSCODE in config:
-        cg.add_define("MATTER_PASSCODE", config[CONF_PASSCODE])
+    if CONF_PAIRING_CODE in config:
+        passcode, discriminator = decode_pairing_code(config[CONF_PAIRING_CODE])
+        cg.add_define("MATTER_PASSCODE", passcode)
+        cg.add_define("MATTER_DISCRIMINATOR", discriminator)
+        # Use ConfigCommissionableDataProvider instead of connectedhomeip's own provider,
+        # which can only read these values from NVS.
+        add_idf_sdkconfig_option("CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER", True)
     _configure_basic_information(config)
 
     # ESPHome 2026.11+ disables IPv4 by default for Thread-only configs. If IPv4 support

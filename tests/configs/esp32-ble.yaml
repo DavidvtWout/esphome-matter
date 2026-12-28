@@ -22,6 +22,7 @@ network:
 
 matter:
   connectivity: ${connectivity}
+  pairing_code: 3497-011-2332
   endpoints:
     1:
       on_off_light:

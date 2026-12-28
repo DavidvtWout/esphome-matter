@@ -5,6 +5,7 @@
 #ifdef USE_OPENTHREAD
 #include "esphome/components/openthread/openthread.h"
 #endif // USE_OPENTHREAD
+#include "commissioning/pairing_code.h"
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
 #include "matter_component.h"
@@ -16,7 +17,6 @@
 #include <cstring>
 #include <esp_event.h>
 #include <esp_netif.h>
-#include <esp_random.h>
 #include <nvs.h>
 #include <string>
 
@@ -24,7 +24,6 @@
 #ifdef USE_OPENTHREAD
 #include <app/server/Dnssd.h>
 #endif // USE_OPENTHREAD
-#include <crypto/CHIPCryptoPAL.h>
 #if CHIP_DEVICE_CONFIG_ENABLE_THREAD
 #ifdef CONFIG_ESP_MATTER_ENABLE_OPENTHREAD
 #include <openthread/srp_client.h>
@@ -36,7 +35,6 @@
 #ifdef CONFIG_ENABLE_WIFI_STATION
 #include <platform/ESP32/NetworkCommissioningDriver.h>
 #endif // CONFIG_ENABLE_WIFI_STATION
-#include <lib/support/Base64.h>
 #include <lib/support/logging/CHIPLogging.h>
 #ifdef USE_OPENTHREAD
 #include <openthread/instance.h>
@@ -53,118 +51,6 @@
 static const char *const TAG = "matter";
 static const char *const TAG_EVENT = "matter.event";
 static const char *const TAG_CHIP = "chip";
-
-// Keys in the "chip-factory" NVS namespace, matching CHIP's ESP32Config key
-// names.
-static constexpr const char *NVS_NAMESPACE = "chip-factory";
-static constexpr const char *NVS_KEY_DISCRIMINATOR = "discriminator";
-static constexpr const char *NVS_KEY_PASSCODE = "pin-code";
-static constexpr const char *NVS_KEY_ITERATION_COUNT = "iteration-count";
-static constexpr const char *NVS_KEY_SALT = "salt";
-static constexpr const char *NVS_KEY_VERIFIER = "verifier";
-
-static constexpr uint32_t SPAKE2P_ITERATION_COUNT = 1000;
-static constexpr size_t SPAKE2P_SALT_LENGTH = 32;
-
-static bool is_valid_passcode(uint32_t pin) {
-  if (pin == 0 || pin > 99999998)
-    return false;
-  static constexpr uint32_t FORBIDDEN[] = {
-      11111111, 22222222, 33333333, 44444444, 55555555, 66666666,
-      77777777, 88888888, 99999999, 12345678, 87654321,
-  };
-  for (uint32_t f : FORBIDDEN) {
-    if (pin == f)
-      return false;
-  }
-  return true;
-}
-
-// Loads existing commissioning data from NVS, or generates random values and
-// stores them. The EXAMPLE_COMMISSIONABLE_DATA_PROVIDER reads these same NVS
-// keys on every boot, so whatever we write here becomes the device's
-// commissioning identity.
-static bool load_or_generate_commissioning_data(uint16_t &discriminator,
-                                                uint32_t &passcode) {
-  nvs_handle_t handle;
-  if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle) != ESP_OK) {
-    ESP_LOGE(TAG, "Failed to open NVS namespace '%s'", NVS_NAMESPACE);
-    return false;
-  }
-
-  uint32_t stored_discriminator, stored_passcode;
-  bool already_provisioned =
-      (nvs_get_u32(handle, NVS_KEY_DISCRIMINATOR, &stored_discriminator) ==
-           ESP_OK &&
-       nvs_get_u32(handle, NVS_KEY_PASSCODE, &stored_passcode) == ESP_OK);
-  if (already_provisioned) {
-    discriminator = (uint16_t)stored_discriminator;
-    passcode = stored_passcode;
-    nvs_close(handle);
-    return true;
-  }
-
-#ifdef MATTER_DISCRIMINATOR
-  discriminator = MATTER_DISCRIMINATOR;
-#else
-  discriminator = (uint16_t)(esp_random() & 0x0FFFu);
-#endif // MATTER_DISCRIMINATOR
-
-#ifdef MATTER_PASSCODE
-  passcode = MATTER_PASSCODE;
-#else
-  do {
-    passcode = (esp_random() % 99999998u) + 1u;
-  } while (!is_valid_passcode(passcode));
-#endif // MATTER_PASSCODE
-
-  // Generate random salt using the ESP32 hardware RNG.
-  uint8_t salt[SPAKE2P_SALT_LENGTH];
-  for (size_t i = 0; i < SPAKE2P_SALT_LENGTH; i += sizeof(uint32_t)) {
-    uint32_t r = esp_random();
-    size_t bytes = std::min(sizeof(uint32_t), SPAKE2P_SALT_LENGTH - i);
-    memcpy(salt + i, &r, bytes);
-  }
-
-  // Compute the Spake2p verifier from the passcode + salt + iteration count.
-  // Storing the verifier (rather than the raw passcode) means future boots
-  // don't need to recompute it, and the factory partition holds a stronger
-  // derived secret.
-  chip::Crypto::Spake2pVerifier verifier;
-  if (verifier.Generate(SPAKE2P_ITERATION_COUNT,
-                        chip::ByteSpan(salt, SPAKE2P_SALT_LENGTH),
-                        passcode) != CHIP_NO_ERROR) {
-    ESP_LOGE(TAG, "Failed to generate Spake2p verifier");
-    nvs_close(handle);
-    return false;
-  }
-  uint8_t verifier_bytes[chip::Crypto::kSpake2p_VerifierSerialized_Length];
-  chip::MutableByteSpan verifier_span(verifier_bytes, sizeof(verifier_bytes));
-  if (verifier.Serialize(verifier_span) != CHIP_NO_ERROR) {
-    ESP_LOGE(TAG, "Failed to serialize Spake2p verifier");
-    nvs_close(handle);
-    return false;
-  }
-
-  char salt_b64[BASE64_ENCODED_LEN(SPAKE2P_SALT_LENGTH) + 1];
-  salt_b64[chip::Base64Encode32(salt, SPAKE2P_SALT_LENGTH, salt_b64)] = '\0';
-
-  char verifier_b64[BASE64_ENCODED_LEN(
-                        chip::Crypto::kSpake2p_VerifierSerialized_Length) +
-                    1];
-  verifier_b64[chip::Base64Encode32(verifier_bytes, sizeof(verifier_bytes),
-                                    verifier_b64)] = '\0';
-
-  nvs_set_u32(handle, NVS_KEY_DISCRIMINATOR, discriminator);
-  nvs_set_u32(handle, NVS_KEY_PASSCODE, passcode);
-  nvs_set_u32(handle, NVS_KEY_ITERATION_COUNT, SPAKE2P_ITERATION_COUNT);
-  nvs_set_str(handle, NVS_KEY_SALT, salt_b64);
-  nvs_set_str(handle, NVS_KEY_VERIFIER, verifier_b64);
-  nvs_commit(handle);
-  nvs_close(handle);
-
-  return true;
-}
 
 namespace esphome::matter {
 
@@ -555,7 +441,7 @@ void MatterComponent::setup() {
 
   uint16_t discriminator;
   uint32_t passcode;
-  if (!load_or_generate_commissioning_data(discriminator, passcode)) {
+  if (!setup_pairing_code(discriminator, passcode)) {
     this->mark_failed();
     return;
   }
@@ -572,7 +458,7 @@ void MatterComponent::setup() {
   // in their UI.
   {
     nvs_handle_t h;
-    if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h) == ESP_OK) {
+    if (nvs_open(CHIP_FACTORY_NVS_NAMESPACE, NVS_READWRITE, &h) == ESP_OK) {
       nvs_set_str(h, "device-name", App.get_name().c_str());
       nvs_commit(h);
       nvs_close(h);
@@ -838,6 +724,9 @@ void MatterComponent::dump_config() {
         TAG, "  Manual pairing code: %s",
         format_manual_pairing_code(this->manual_pairing_code_).c_str());
   }
+#ifdef CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
+  ESP_LOGCONFIG(TAG, "  The pairing code is set in the YAML config");
+#endif // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
 
   chip::DeviceLayer::PlatformMgr().LockChipStack();
   auto &server = chip::Server::GetInstance();
