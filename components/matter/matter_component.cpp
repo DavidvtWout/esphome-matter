@@ -29,7 +29,9 @@
 #include <lib/support/Base64.h>
 #include <lib/support/logging/CHIPLogging.h>
 #ifdef USE_OPENTHREAD
+#include <openthread/instance.h>
 #include <openthread/ip6.h>
+#include <openthread/thread.h>
 #endif // USE_OPENTHREAD
 #ifdef USE_WIFI
 #include <platform/ConnectivityManager.h>
@@ -330,6 +332,38 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
   }
 }
 
+#ifdef USE_OPENTHREAD
+// Tell connectedhomeip when Thread connects, disconnects or changes role. Call
+// this after starting Matter, because connectedhomeip can't receive events
+// before that.
+static void forward_thread_state_changes() {
+  auto lock = esphome::openthread::InstanceLock::try_acquire(1000);
+  if (!lock) {
+    ESP_LOGE(TAG, "Failed to lock OpenThread to forward its state changes");
+    return;
+  }
+  otInstance *instance = lock.get_instance();
+
+  // OpenThread supports 3 of these callbacks on ESP-IDF. ESP-IDF and ESPHome
+  // both use one, so this is the last one.
+  otError error = otSetStateChangedCallback(
+      instance,
+      chip::DeviceLayer::ThreadStackManagerImpl::OnOpenThreadStateChange,
+      nullptr);
+  if (error != OT_ERROR_NONE) {
+    ESP_LOGE(TAG, "Failed to forward OpenThread state changes: %s",
+             otThreadErrorToString(error));
+    return;
+  }
+
+  // Thread may have connected before the callback was registered.
+  if (otThreadGetDeviceRole(instance) >= OT_DEVICE_ROLE_CHILD) {
+    chip::DeviceLayer::ThreadStackManagerImpl::OnOpenThreadStateChange(
+        OT_CHANGED_THREAD_ROLE, nullptr);
+  }
+}
+#endif // USE_OPENTHREAD
+
 void MatterComponent::setup() {
   global_matter_component = this;
   chip::Logging::SetLogRedirectCallback(chip_log_callback);
@@ -435,6 +469,8 @@ void MatterComponent::setup() {
   } else {
     ESP_LOGD(TAG, "Scheduled Thread Matter operational advertisement");
   }
+
+  forward_thread_state_changes();
 #endif // USE_OPENTHREAD
 
   replay_attribute_triggers(this);
