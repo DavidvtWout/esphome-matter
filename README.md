@@ -93,7 +93,7 @@ esp32:
     type: esp-idf
 
 external_components:
-  - source: github://DavidvtWout/esphome-matter@main
+  - source: github://DavidvtWout/esphome-matter@v0.1.0
 
 logger:
 

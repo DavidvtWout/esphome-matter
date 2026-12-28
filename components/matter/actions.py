@@ -385,8 +385,9 @@ def _warn_deprecated_command(cluster: Cluster, command: Command):
 
     def validator(config):
         _LOGGER.warning(
-            "The '%s' action is deprecated; use 'matter.send_command' with "
-            "cluster/command or path ending in '%s' instead.",
+            "The '%s' action is deprecated and will be removed in February 2027; "
+            "use 'matter.send_command' with cluster/command or path ending in '%s' "
+            "instead.",
             old_name,
             new_path,
         )
