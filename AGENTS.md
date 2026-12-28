@@ -8,8 +8,9 @@ It builds on two layers, both forks maintained for this project on `esphome-matt
 
 - **connectedhomeip (CHIP)**, the reference implementation of Matter.
   [DavidvtWout/connectedhomeip](https://github.com/DavidvtWout/connectedhomeip) is a fork of
-  [project-chip/connectedhomeip](https://github.com/project-chip/connectedhomeip) that adds
-  `ThreadStackManagerImpl::_AttachToThreadStack()`, which lets CHIP use the OpenThread instance ESPHome already started.
+  [project-chip/connectedhomeip](https://github.com/project-chip/connectedhomeip) that lets ESPHome manage Wi-Fi and
+  OpenThread while CHIP shares the existing network stacks and advertises Matter services. The fork also changes when
+  service discovery becomes ready and locks OpenThread while reading Thread diagnostics.
 - **esp-matter**, Espressif's SDK on top of CHIP. [DavidvtWout/esp-matter](https://github.com/DavidvtWout/esp-matter) is
   a fork of [espressif/esp-matter](https://github.com/espressif/esp-matter) whose main change is that its CHIP submodule
   points to the fork above.
@@ -145,9 +146,17 @@ after ESPHome's SRP component. Sharing the client depends on changes in the CHIP
 On Wi-Fi, `setup()` sets CHIP's station mode to `ApplicationControlled` before starting Matter. The CHIP fork keeps that
 mode during its Wi-Fi init, so it only follows the state of the connection and never manages it.
 
-On Thread, `CONFIG_ESP_MATTER_ENABLE_OPENTHREAD` is off, so `setup()` attaches CHIP to the existing instance and starts
-the DNS-SD advertiser itself. Don't reintroduce linker wraps for `openthread_init_stack` or `openthread_launch_task`,
-and don't replace the generated top-level `CMakeLists.txt`; both conflict with ESPHome's build generation.
+With ESPHome's `openthread` component, `CONFIG_ESP_MATTER_ENABLE_OPENTHREAD` is off. Before starting Matter, `setup()`
+calls `ThreadStackManagerImpl::_AttachToThreadStack()` to attach CHIP to the existing instance. After startup it
+schedules the DNS-SD advertiser for stored fabrics and registers CHIP's Thread state callback. It also forwards the
+current role if Thread is already connected, since CHIP missed the initial connection event.
+
+CHIP completes DNS-SD initialization when Wi-Fi has an IPv6 address or OpenThread has found an SRP server. This lets
+CHIP resume stored subscriptions and esp-matter initialize the binding manager. Calling `binding_manager_init()` again
+from `setup()` can start lookups before the network is ready.
+
+Don't reintroduce linker wraps for `openthread_init_stack` or `openthread_launch_task`, or replace the generated
+top-level `CMakeLists.txt`. Both approaches conflict with ESPHome's build generation.
 
 ## Compatibility
 
