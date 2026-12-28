@@ -23,7 +23,14 @@
         pkgs:
         pre-commit-hooks.lib.${pkgs.stdenv.hostPlatform.system}.run {
           src = ./.;
-          hooks.clang-format.enable = true;
+          hooks.clang-format = {
+            enable = true;
+            # By default this hook also runs on JSON, which .clang-format doesn't support.
+            types_or = [
+              "c"
+              "c++"
+            ];
+          };
           hooks.prettier = {
             enable = true;
             files = "\\.(md|yaml)$";
@@ -118,7 +125,9 @@
               (mkEsphomeCommand "2026.12.0" esphome-2026_12_0)
               (mkEsphomeCommand "2026.12.2" esphome-2026_12_2)
               # (mkEsphomeCommand "fork" my-esphome)
+              clang-tools
               esptool
+              ruff
               # Picked up automatically by ESPHome's native ESP-IDF toolchain
               ccache
             ];

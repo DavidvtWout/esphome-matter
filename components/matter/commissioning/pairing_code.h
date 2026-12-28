@@ -23,6 +23,6 @@ bool setup_pairing_code(std::string &manual_pairing_code, std::string &qr_code);
 // Formats the 11 digits of a manual pairing code as 0000-000-0000.
 std::string format_manual_pairing_code(const std::string &code);
 
-} // namespace esphome::matter
+}  // namespace esphome::matter
 
-#endif // USE_MATTER
+#endif  // USE_MATTER

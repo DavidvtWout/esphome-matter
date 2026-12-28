@@ -3,7 +3,7 @@ from pathlib import Path
 from esphome.const import SOURCE_FILE_EXTENSIONS
 from esphome.loader import ComponentManifest
 
-import components.matter as matter
+from components import matter
 
 COMPONENT_DIR = Path(matter.__file__).parent
 

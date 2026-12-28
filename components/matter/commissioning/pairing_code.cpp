@@ -11,7 +11,7 @@
 
 #ifdef CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
 #include <esp_matter_providers.h>
-#endif // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
+#endif  // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
 #include <esp_random.h>
 #include <nvs.h>
 
@@ -43,8 +43,7 @@ static bool is_valid_passcode(uint32_t pin) {
   if (pin == 0 || pin > 99999998)
     return false;
   static constexpr uint32_t FORBIDDEN[] = {
-      11111111, 22222222, 33333333, 44444444, 55555555, 66666666,
-      77777777, 88888888, 99999999, 12345678, 87654321,
+      11111111, 22222222, 33333333, 44444444, 55555555, 66666666, 77777777, 88888888, 99999999, 12345678, 87654321,
   };
   for (uint32_t f : FORBIDDEN) {
     if (pin == f)
@@ -58,28 +57,24 @@ static bool is_valid_passcode(uint32_t pin) {
 // keys on every boot, so whatever we write here becomes the device's
 // commissioning identity. A pairing code from the YAML config is never stored
 // here. See ConfigCommissionableDataProvider.
-static bool load_or_generate_commissioning_data(uint16_t &discriminator,
-                                                uint32_t &passcode) {
+static bool load_or_generate_commissioning_data(uint16_t &discriminator, uint32_t &passcode) {
   nvs_handle_t handle;
   if (nvs_open(CHIP_FACTORY_NVS_NAMESPACE, NVS_READWRITE, &handle) != ESP_OK) {
-    ESP_LOGE(TAG, "Failed to open NVS namespace '%s'",
-             CHIP_FACTORY_NVS_NAMESPACE);
+    ESP_LOGE(TAG, "Failed to open NVS namespace '%s'", CHIP_FACTORY_NVS_NAMESPACE);
     return false;
   }
 
   uint32_t stored_discriminator, stored_passcode;
-  bool already_provisioned =
-      (nvs_get_u32(handle, NVS_KEY_DISCRIMINATOR, &stored_discriminator) ==
-           ESP_OK &&
-       nvs_get_u32(handle, NVS_KEY_PASSCODE, &stored_passcode) == ESP_OK);
+  bool already_provisioned = (nvs_get_u32(handle, NVS_KEY_DISCRIMINATOR, &stored_discriminator) == ESP_OK &&
+                              nvs_get_u32(handle, NVS_KEY_PASSCODE, &stored_passcode) == ESP_OK);
   if (already_provisioned) {
-    discriminator = (uint16_t)stored_discriminator;
+    discriminator = (uint16_t) stored_discriminator;
     passcode = stored_passcode;
     nvs_close(handle);
     return true;
   }
 
-  discriminator = (uint16_t)(esp_random() & 0x0FFFu);
+  discriminator = (uint16_t) (esp_random() & 0x0FFFu);
   do {
     passcode = (esp_random() % 99999998u) + 1u;
   } while (!is_valid_passcode(passcode));
@@ -97,9 +92,8 @@ static bool load_or_generate_commissioning_data(uint16_t &discriminator,
   // don't need to recompute it, and the factory partition holds a stronger
   // derived secret.
   chip::Crypto::Spake2pVerifier verifier;
-  if (verifier.Generate(SPAKE2P_ITERATION_COUNT,
-                        chip::ByteSpan(salt, SPAKE2P_SALT_LENGTH),
-                        passcode) != CHIP_NO_ERROR) {
+  if (verifier.Generate(SPAKE2P_ITERATION_COUNT, chip::ByteSpan(salt, SPAKE2P_SALT_LENGTH), passcode) !=
+      CHIP_NO_ERROR) {
     ESP_LOGE(TAG, "Failed to generate Spake2p verifier");
     nvs_close(handle);
     return false;
@@ -115,11 +109,8 @@ static bool load_or_generate_commissioning_data(uint16_t &discriminator,
   char salt_b64[BASE64_ENCODED_LEN(SPAKE2P_SALT_LENGTH) + 1];
   salt_b64[chip::Base64Encode32(salt, SPAKE2P_SALT_LENGTH, salt_b64)] = '\0';
 
-  char verifier_b64[BASE64_ENCODED_LEN(
-                        chip::Crypto::kSpake2p_VerifierSerialized_Length) +
-                    1];
-  verifier_b64[chip::Base64Encode32(verifier_bytes, sizeof(verifier_bytes),
-                                    verifier_b64)] = '\0';
+  char verifier_b64[BASE64_ENCODED_LEN(chip::Crypto::kSpake2p_VerifierSerialized_Length) + 1];
+  verifier_b64[chip::Base64Encode32(verifier_bytes, sizeof(verifier_bytes), verifier_b64)] = '\0';
 
   nvs_set_u32(handle, NVS_KEY_DISCRIMINATOR, discriminator);
   nvs_set_u32(handle, NVS_KEY_PASSCODE, passcode);
@@ -136,9 +127,8 @@ static bool load_or_generate_commissioning_data(uint16_t &discriminator,
 // Used instead of CHIP's own provider when the YAML config has a pairing code.
 // The code is never stored, so the device goes back to the one in NVS when it
 // is removed from the config.
-class ConfigCommissionableDataProvider
-    : public chip::DeviceLayer::CommissionableDataProvider {
-public:
+class ConfigCommissionableDataProvider : public chip::DeviceLayer::CommissionableDataProvider {
+ public:
   ConfigCommissionableDataProvider(uint16_t discriminator, uint32_t passcode)
       : discriminator_(discriminator), passcode_(passcode) {
     esp_fill_random(this->salt_, sizeof(this->salt_));
@@ -165,34 +155,26 @@ public:
 
   // CHIP only calls this when the commissioning window opens, so generating the
   // verifier here doesn't slow down booting a commissioned device.
-  CHIP_ERROR GetSpake2pVerifier(chip::MutableByteSpan &verifier,
-                                size_t &verifier_length) override {
+  CHIP_ERROR GetSpake2pVerifier(chip::MutableByteSpan &verifier, size_t &verifier_length) override {
     verifier_length = chip::Crypto::kSpake2p_VerifierSerialized_Length;
-    VerifyOrReturnError(verifier.size() >= verifier_length,
-                        CHIP_ERROR_BUFFER_TOO_SMALL);
+    VerifyOrReturnError(verifier.size() >= verifier_length, CHIP_ERROR_BUFFER_TOO_SMALL);
 
     chip::Crypto::Spake2pVerifier generated;
-    ReturnErrorOnFailure(generated.Generate(
-        SPAKE2P_ITERATION_COUNT, chip::ByteSpan(this->salt_), this->passcode_));
+    ReturnErrorOnFailure(generated.Generate(SPAKE2P_ITERATION_COUNT, chip::ByteSpan(this->salt_), this->passcode_));
     return generated.Serialize(verifier);
   }
 
-  CHIP_ERROR SetSetupDiscriminator(uint16_t) override {
-    return CHIP_ERROR_NOT_IMPLEMENTED;
-  }
-  CHIP_ERROR SetSetupPasscode(uint32_t) override {
-    return CHIP_ERROR_NOT_IMPLEMENTED;
-  }
+  CHIP_ERROR SetSetupDiscriminator(uint16_t) override { return CHIP_ERROR_NOT_IMPLEMENTED; }
+  CHIP_ERROR SetSetupPasscode(uint32_t) override { return CHIP_ERROR_NOT_IMPLEMENTED; }
 
-private:
+ private:
   uint16_t discriminator_;
   uint32_t passcode_;
   uint8_t salt_[SPAKE2P_SALT_LENGTH];
 };
-#endif // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
+#endif  // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
 
-static void generate_codes(uint16_t discriminator, uint32_t passcode,
-                           std::string &manual_pairing_code,
+static void generate_codes(uint16_t discriminator, uint32_t passcode, std::string &manual_pairing_code,
                            std::string &qr_code) {
   chip::SetupPayload payload;
   payload.version = 0;
@@ -202,28 +184,24 @@ static void generate_codes(uint16_t discriminator, uint32_t passcode,
 #ifdef CONFIG_ENABLE_CHIPOBLE
   payload.rendezvousInformation.SetValue(chip::RendezvousInformationFlag::kBLE);
 #else
-  payload.rendezvousInformation.SetValue(
-      chip::RendezvousInformationFlag::kOnNetwork);
-#endif // CONFIG_ENABLE_CHIPOBLE
+  payload.rendezvousInformation.SetValue(chip::RendezvousInformationFlag::kOnNetwork);
+#endif  // CONFIG_ENABLE_CHIPOBLE
   payload.discriminator.SetLongValue(discriminator);
   payload.setUpPINCode = passcode;
 
-  if (chip::QRCodeSetupPayloadGenerator(payload).payloadBase38Representation(
-          qr_code) != CHIP_NO_ERROR) {
+  if (chip::QRCodeSetupPayloadGenerator(payload).payloadBase38Representation(qr_code) != CHIP_NO_ERROR) {
     qr_code.clear();
     ESP_LOGE(TAG, "  Failed to generate QR code");
   }
 
-  if (chip::ManualSetupPayloadGenerator(payload)
-          .payloadDecimalStringRepresentation(manual_pairing_code) !=
+  if (chip::ManualSetupPayloadGenerator(payload).payloadDecimalStringRepresentation(manual_pairing_code) !=
       CHIP_NO_ERROR) {
     manual_pairing_code.clear();
     ESP_LOGE(TAG, "  Failed to generate manual pairing code");
   }
 }
 
-bool setup_pairing_code(std::string &manual_pairing_code,
-                        std::string &qr_code) {
+bool setup_pairing_code(std::string &manual_pairing_code, std::string &qr_code) {
   uint16_t discriminator;
   uint32_t passcode;
   if (!load_or_generate_commissioning_data(discriminator, passcode))
@@ -232,10 +210,9 @@ bool setup_pairing_code(std::string &manual_pairing_code,
 #ifdef CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
   discriminator = MATTER_DISCRIMINATOR;
   passcode = MATTER_PASSCODE;
-  static ConfigCommissionableDataProvider data_provider(discriminator,
-                                                        passcode);
+  static ConfigCommissionableDataProvider data_provider(discriminator, passcode);
   esp_matter::set_custom_commissionable_data_provider(&data_provider);
-#endif // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
+#endif  // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
 
   generate_codes(discriminator, passcode, manual_pairing_code, qr_code);
   return true;
@@ -247,6 +224,6 @@ std::string format_manual_pairing_code(const std::string &code) {
   return code.substr(0, 4) + "-" + code.substr(4, 3) + "-" + code.substr(7, 4);
 }
 
-} // namespace esphome::matter
+}  // namespace esphome::matter
 
-#endif // USE_MATTER
+#endif  // USE_MATTER
