@@ -1,8 +1,6 @@
 import logging
 
 import esphome.codegen as cg
-import esphome.config_validation as cv
-import esphome.final_validate as fv
 from esphome.components.esp32 import (
     add_idf_component,
     add_idf_sdkconfig_option,
@@ -14,13 +12,11 @@ from esphome.components.esp32 import (
 )
 from esphome.components.esp32_ble import NO_BLUETOOTH_VARIANTS
 from esphome.components.wifi import variant_has_wifi
-from esphome.const import (
-    CONF_ENABLE_IPV6,
-    CONF_ID,
-    Framework,
-)
+import esphome.config_validation as cv
+from esphome.const import CONF_ENABLE_IPV6, CONF_ID, Framework
 from esphome.core import CORE, HexInt
 from esphome.coroutine import CoroPriority, coroutine_with_priority
+import esphome.final_validate as fv
 from esphome.helpers import cpp_string_escape, write_file_if_changed
 from esphome.loader import get_component
 from esphome.types import ConfigType
@@ -28,11 +24,7 @@ from esphome.types import ConfigType
 from .actions import register_bound_command_actions
 from .commissioning.pairing_code import decode_pairing_code, validate_pairing_code
 from .const import *
-from .endpoints import (
-    ENDPOINT_SCHEMA,
-    build_endpoints,
-    register_endpoints,
-)
+from .endpoints import ENDPOINT_SCHEMA, build_endpoints, register_endpoints
 from .types import MatterComponent
 
 _LOGGER = logging.getLogger(__name__)
@@ -78,7 +70,7 @@ def _configure_basic_information(config):
 
 def _truncate(string: str, length: int):
     if len(string) > length:
-        _LOGGER.warning(f"{string} got truncated to {length} characters")
+        _LOGGER.warning("%s got truncated to %s characters", string, length)
         return string[:length]
     return string
 
@@ -184,43 +176,39 @@ def _resolve_connectivity(config: ConfigType) -> str:
                 raise cv.Invalid(
                     f"{variant} supports both WiFi and Thread. Please set matter.connectivity to either of these."
                 )
-            elif has_thread_radio:
+            if has_thread_radio:
                 return CONNECTIVITY_THREAD
-            elif has_wifi_radio:
+            if has_wifi_radio:
                 return CONNECTIVITY_WIFI
-            else:
-                raise cv.Invalid(
-                    f"{variant} doesn't support wifi or thread. Please enable ethernet."
-                )
-        elif len(connectivities) == 1:
-            return connectivities[0]
-        else:
             raise cv.Invalid(
-                f"Multiple connectivity options are enabled ({', '.join(connectivities)}). Please set matter.connectivity to either of these."
+                f"{variant} doesn't support wifi or thread. Please enable ethernet."
             )
-    else:
-        if len(connectivities) == 0:
-            if connectivity == CONNECTIVITY_THREAD and not has_thread_radio:
-                raise cv.Invalid(
-                    f"matter.connectivity is set to 'thread' but {variant} doesn't support thread."
-                )
-            if connectivity == CONNECTIVITY_WIFI and not has_wifi_radio:
-                raise cv.Invalid(
-                    f"matter.connectivity is set to 'wifi' but {variant} doesn't support Wi-Fi."
-                )
-            if connectivity == CONNECTIVITY_ETHERNET:
-                raise cv.Invalid(
-                    f"matter.connectivity is set to 'ethernet'. Please configure the ethernet component or select another connectivity option."
-                )
-        else:
-            if connectivity not in connectivities:
-                component = connectivity
-                if connectivity == CONNECTIVITY_THREAD:
-                    component = "openthread"
-                raise cv.Invalid(
-                    f"matter.connectivity is set to '{connectivity}'. Please configure the '{component}' component"
-                )
-        return connectivity
+        if len(connectivities) == 1:
+            return connectivities[0]
+        raise cv.Invalid(
+            f"Multiple connectivity options are enabled ({', '.join(connectivities)}). Please set matter.connectivity to either of these."
+        )
+    if len(connectivities) == 0:
+        if connectivity == CONNECTIVITY_THREAD and not has_thread_radio:
+            raise cv.Invalid(
+                f"matter.connectivity is set to 'thread' but {variant} doesn't support thread."
+            )
+        if connectivity == CONNECTIVITY_WIFI and not has_wifi_radio:
+            raise cv.Invalid(
+                f"matter.connectivity is set to 'wifi' but {variant} doesn't support Wi-Fi."
+            )
+        if connectivity == CONNECTIVITY_ETHERNET:
+            raise cv.Invalid(
+                "matter.connectivity is set to 'ethernet'. Please configure the ethernet component or select another connectivity option."
+            )
+    elif connectivity not in connectivities:
+        component = connectivity
+        if connectivity == CONNECTIVITY_THREAD:
+            component = "openthread"
+        raise cv.Invalid(
+            f"matter.connectivity is set to '{connectivity}'. Please configure the '{component}' component"
+        )
+    return connectivity
 
 
 def _final_validate(config: dict):
