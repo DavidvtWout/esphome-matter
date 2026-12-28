@@ -1,26 +1,43 @@
-How a device is commissioned depends on whether it already has Wi-Fi or Thread credentials:
+Usually, matter devices are commissioned over BLE, but ESPHome is in the unique position of being able to commission
+over Wi-Fi or Thread as well since the Wi-Fi or Thread credentials are already provided. So instead of a bluetooth (BLE)
+connection, the commissioner needs to be able to reach the device via IPv6. This is similar to a device being handed
+over from one Matter controller to another and every controller should be able to commission the device this way. The
+only exception to this is when neither `openthread`, `wifi` or `ethernet` is in the config. Then the device is
+commissioned over Bluetooth (BLE). See [BLE commissioning](#ble-commissioning).
 
-- **With `openthread`, `wifi` or `ethernet` in the config**, ESPHome connects to the network and the device is
-  commissioned over that network. This is different from most Matter devices.
-- **Without either of these**, the device is commissioned over Bluetooth (BLE). See
-  [BLE commissioning](#ble-commissioning).
+After 48 hours or 20 incorrect pairing attempts, the commissioning window will be closed. If that happens simply restart
+the device to re-open the commissioning window.
 
-### Pairing code
+## Pairing code
 
-After flashing the device, a commission code is generated and shown (SetupQRCode). Copy this code or click the link and
-scan the QR-code. This only works when you flash it via USB/serial or an already established connection (not BLE
-commissioning mode)
+To commission a device you need a pairing code. The easiest way to get this code is to create a text sensor in your
+config:
+
+```yaml
+text_sensor:
+  - platform: matter
+    pairing_code: # Formatted as `0000-111-2222`
+      name: "Matter pairing code"
+```
+
+A caveat of this is that you need the `api` component enabled in your config and need a way to read out the sensor (e.g.
+Home Assistant). If that's not the case, use one of the following methods.
+
+#### Via the logs
+
+Alternatively you can find the pairing code in the esphome logs output:
 
 ```
 [C][matter]: Matter:
-[C][matter]:   SetupQRCode: MT:Y.K904QI14-O992WI00
-[C][matter]:   QR URL: https://project-chip.github.io/connectedhomeip/qrcode.html?data=MT:Y.K904QI14-O992WI00
 [C][matter]:   Manual pairing code: 3255-201-4321
-[C][matter]:   Commissioning window: open
-[C][matter]:   Fabrics: none
 ```
 
-If you don't have access to the esphome logs output, you can also set pairing code in the device config:
+But this requires that device is flashed over USB/serial or an already established connection (not BLE commissioning
+mode)
+
+##### Via the config
+
+As a "last resort" you can set pairing code in the device config:
 
 ```yaml
 matter:
@@ -43,51 +60,19 @@ This is mostly irrelevant except when re-commissioning the device.
 Leave out `openthread`, `wifi` and `ethernet` to commission the device over BLE, like most Matter devices. The Matter
 controller then provides the Wi-Fi or Thread credentials during commissioning.
 
-The firmware only includes one of the two networks. On devices with a single radio, esphome-matter picks the right one.
-Devices that have both Wi-Fi and Thread, such as the ESP32-C5 and ESP32-C6, need the `connectivity` option:
+Only one radio (either Wi-Fi or Thread) can be used at the same time. On devices with a single radio, esphome-matter
+picks the right one. Devices that have both Wi-Fi and Thread, such as the ESP32-C5 and ESP32-C6, need the `connectivity`
+option:
 
 ```yaml
 matter:
   connectivity: thread # or wifi
 ```
 
-## Setup codes in Home Assistant
-
-Setup codes are printed at CONFIG log level during startup. To read them after boot through the
-[native ESPHome API](https://esphome.io/components/api/), add a Matter text sensor:
-
-```yaml
-text_sensor:
-  - platform: matter
-    qr_code: # QR code formatted as MT:xxxxxxxxxxxxxxxxxxx
-      name: "Matter QR-code string"
-    manual_pairing_code: # Pairing code formatted as 0000-000-0000
-      name: "Matter manual pairing code"
-    fabric_1:
-      compressed_fabric_id:
-        name: "Matter fabric 1 compressed ID"
-      fabric_id:
-        name: "Matter fabric 1 ID"
-      label:
-        name: "Matter fabric 1 label"
-      node_id:
-        name: "Matter fabric 1 node ID"
-      vendor_id:
-        name: "Matter fabric 1 vendor ID"
-```
-
-Both accept the standard [text sensor options](https://esphome.io/components/text_sensor/) and default to the diagnostic
-entity category. Values remain available when Home Assistant reconnects. A code value does not indicate whether the
-commissioning window is open; see [Persistence](#persistence) below.
-
-Fabric slots `fabric_1` through `fabric_255` can each expose a `compressed_fabric_id`, `fabric_id`, `label`, `node_id`,
-and `vendor_id` text sensor and are very useful for debugging commissioning issues. Slots remain unknown while they have
-never contained a fabric. When an existing fabric is removed, its slot is cleared. However, due to a limitation in the
-`text_sensor`, the values can't be set back to unknown and becomes an empty string until after a restart.
-
 ## Matter reset button
 
-To remove all Matter fabrics and restart for initial commissioning:
+To remove all Matter fabrics and reopen the commissioning window, use the matter.factory_reset automation. An easy way
+to trigger this automation is by attaching it to a button so you can press it from Home Assistant:
 
 ```yaml
 button:
@@ -104,9 +89,9 @@ again after the reset.
 With [BLE commissioning](#ble-commissioning), the Wi-Fi or Thread credentials came from the Matter controller, so they
 are erased as well. The device can then be commissioned to a different network.
 
-# Commissioners
+## Commissioners
 
-### matterjs-server / Home Assistant
+#### matterjs-server / Home Assistant
 
 To accept the dev DAC that esphome-matter uses, matterjs-server should be started with the `--enable-test-net-dcl`
 argument set to `true`;
@@ -115,18 +100,14 @@ argument set to `true`;
 
 Or the `ENABLE_TEST_NET_DCL` environment variable should be set to `true`.
 
-For the Home Assistant Matter Server app, enable **Enable test-net DCL usage** under **Settings → Apps → Matter Server →
-Configuration**. Save and restart the Matter Server app to apply the setting.
+For the Home Assistant Matter Server app, go to **Settings → Apps → Matter Server → Configuration** and click **Enable
+test-net DCL usage**. Save and restart the Matter Server app to apply the setting.
 
 When commissioning, use the "Commission existing device" option;
 
 ![matterjs-server-commission.png](img/matterjs-server-commission.png)
 
-### python-matter-server
-
-Accepts the dev DAC without any problems. But python-matter-server is discontinued and replaced by matterjs-server.
-
-##### IKEA Dirigera
+#### IKEA Dirigera
 
 In the IKEA Home smart app, add the device by opening the QR url and scanning the code.
 
@@ -134,22 +115,17 @@ The IKEA system doesn't like it when a device has multiple endpoints. With the e
 temperature sensor and light are configured, only the temperature sensor is shown in the app. If only the light endpoint
 is configured, it is detected correctly as a light.
 
-# Persistence
+## Persistence
 
-The SetupQRCode is stored in flash and survives OTA updates. For a device with no stored fabrics, restarting reopens the
-initial commissioning window for 15 minutes. Once the device has a fabric, a restart does not reopen that window: use
-the controller's sharing flow and its temporary code to add another controller. The original code can be used again
-after a Matter factory reset.
+A pairing code is randomly generated at first startup and is stored in flash so it survives OTA updates.
+`matter.factory_reset` also keeps the code so the original code can be used again afterwards.
 
 The fabric data is also stored on flash (nvs partition) and also survives ota updates. The fabric itself is independent
 of the hardware layer (wifi or thread). This means that it's even possible to commission a device over wifi and later
 substitute the wifi component with openthread (as long as the hardware supports both) and you don't need to
 re-commission!
 
-Keep the NVS partition and endpoint IDs stable across updates. For discovery problems after a Thread reboot, see
-[Thread debugging](dev/thread-debugging.md#commissioned-devices-after-reboot).
-
-# Multiple fabrics
+## Multiple fabrics
 
 Up to 5 fabrics are supported by default, but if needed, this can be increased with the `CONFIG_MAX_FABRICS` sdkconfig
 option:
@@ -161,3 +137,5 @@ esp32:
     sdkconfig_options:
       CONFIG_MAX_FABRICS: # Set to anything from 5 to 255
 ```
+
+To see which fabrics the device has joined, use the [fabric text sensors](text-sensors.md#fabrics).
