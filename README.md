@@ -29,39 +29,25 @@ Connectivity depends on which ESPHome networking components are configured:
 
 So far, `ESP32-C3`, `ESP32-C5`, `ESP32-C6`, `ESP32-S3` and `ESP32-H2` have been tested and confirmed to work.
 
-# [Commissioning](docs/commissioning.md)
+# Commissioning
 
-Because ESPHome devices already have their Wi-Fi or Thread credentials from your YAML configuration, commissioning works
-differently than with most other Matter devices. You still need to commission the device to a Matter fabric, but this
-does not happen over BLE (bluetooth) like with most matter devices.
-
-Add the following text sensor to your config to get the pairing code in Home Assistant:
+You'll need the pairing code to commission a device to your Matter controller. The easiest way to get the pairing code
+is to add the following text sensor to your config to get the pairing code in Home Assistant:
 
 ```yaml
 text_sensor:
   - platform: matter
-    qr_code:
-      name: "Matter QR-code string"
+    pairing_code:
+      name: "Matter pairing code"
 ```
 
-Alternatively, read the setup code (`SetupQRCode`) from the logs after boot:
+If you don't use Home Assistant or you have no way to read out the text sensor you can either find the pairing code in
+the logs (via usb or serial) or you can set a pre-generated pairing code (See
+[docs/commissioning.md](docs/commissioning.md)).
 
-```
-[C][matter]: Matter:
-[C][matter]:   SetupQRCode: MT:Y.K904QI14-O992WI00
-[C][matter]:   QR URL: https://project-chip.github.io/connectedhomeip/qrcode.html?data=MT:Y.K904QI14-O992WI00
-[C][matter]:   Manual pairing code: 3255-201-4321
-[C][matter]:   Commissioning window: open
-[C][matter]:   Fabrics: none
-```
-
-Copy the `SetupQRCode` or open the link and scan the QR-code to commission the device. Keep in mind that the
-commissioning window remains open for only 15 minutes. A restart of the device will re-open the window if it hasn't
-joined any fabrics yet.
-
-Once the device has joined a fabric, the commissioning window won't be opened on restarts anymore. Matter controllers
-should be able to share the device. This generates a temporary commissioning code and re-opens the commissioning window.
-If you lose access to the Matter controller, you can do a Matter factory reset (see [Example config](#example-config)).
+Once the device has joined a fabric, the commissioning window will be closed. Matter controllers should be able to share
+the device. This generates a temporary commissioning code and re-opens the commissioning window. If you lose access to
+the Matter controller, you can do a Matter factory reset (see [Example config](#example-config)).
 
 ### Ecosystem specific settings
 
@@ -72,13 +58,10 @@ If you lose access to the Matter controller, you can do a Matter factory reset (
 - **Google Home**: Doesn't automatically accept devices with the "test" vendor ID. Follow the
   [Tasmota guide](https://tasmota.github.io/docs/Matter-with-Google/) to add esphome-matter devices.
 
-So far, **IKEA Home Smart**, **Apple Home**, and **Amazon Alexa** have been confirmed to accept esphome-matter devices
-without any special configuration steps. Keep in mind that "accepting" a device doesn't mean supporting it properly. For
+**IKEA Home Smart**, **Apple Home**, and **Amazon Alexa** have been confirmed to accept esphome-matter devices without
+any special configuration steps. Keep in mind that "accepting" a device doesn't mean supporting it properly. For
 example, IKEA Home Smart only supports a very limited subset of Matter device types. To get most out of the device,
 share it with a fabric that is controlled by Home Assistant.
-
-Please [report](https://github.com/DavidvtWout/esphome-matter/discussions/44) any outdated or newly discovered
-information on compatible ecosystems, devices, and device types or issues.
 
 # Example config
 
@@ -109,6 +92,7 @@ openthread: ...
 
 matter:
   # connectivity: thread, wifi or ethernet. In most cases there is no ambiguity and this option can be ignored.
+  # pairing_code: override the randomly generated pairing code
   # vendor_name: defaults to ESPHome
   # vendor_id: defaults to 0xFFF1 (test vendor)
   # product_name: defaults to esphome.name (truncated to 32 characters)

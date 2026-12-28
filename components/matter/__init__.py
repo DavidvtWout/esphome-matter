@@ -311,6 +311,10 @@ async def to_code(config: ConfigType):
     enable_ipv4 = CORE.config.get("network", {}).get("enable_ipv4", True)
     add_idf_sdkconfig_option("CONFIG_DISABLE_IPV4", not enable_ipv4)
 
+    # Increase the commissioning window timeout from 15m to 48h.
+    add_idf_sdkconfig_option("CONFIG_ENABLE_BLE_EXT_ANNOUNCEMENT", True)
+    add_idf_sdkconfig_option("CONFIG_CHIP_DISCOVERY_TIMEOUT_SECS", 48 * 3600)
+
     # CONFIG_USE_MINIMAL_MDNS=n makes connectedhomeip use the espressif/mdns component.
     add_idf_sdkconfig_option("CONFIG_USE_MINIMAL_MDNS", False)
 
