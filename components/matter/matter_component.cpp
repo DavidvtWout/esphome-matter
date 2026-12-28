@@ -448,14 +448,16 @@ void MatterComponent::factory_reset() {
   // BLE commissioning. That's required, because CHIP refuses to be commissioned
   // to another network while one is stored.
   if (!this->is_failed()) {
+    chip::DeviceLayer::PlatformMgr().LockChipStack();
+    chip::Server::GetInstance().GetFabricTable().DeleteAllFabrics();
+
     // esp-matter restarts the device itself, without running these hooks.
     App.run_safe_shutdown_hooks();
 
     // esp-matter schedules the reset in two steps: first it removes the
-    // fabrics, which then schedules erasing the data. Nothing runs while the
-    // Matter stack is locked, so unregistering always ends up between those
-    // steps.
-    chip::DeviceLayer::PlatformMgr().LockChipStack();
+    // fabrics (none are left here), which then schedules erasing the data.
+    // Nothing runs while the Matter stack is locked, so unregistering always
+    // ends up between those steps.
     esp_matter::factory_reset();
     schedule_srp_unregistration();
     chip::DeviceLayer::PlatformMgr().UnlockChipStack();
