@@ -78,8 +78,9 @@ Integration tests compare the data model with the esp-matter sources in
 `tests/configs/.esphome/build/*/managed_components/`, or in `$ESP_MATTER_SOURCE`. Only the device types in
 `tests/integration/required_device_types.py` and their clusters have to pass; the rest may fail.
 
-Formatting is done by pre-commit hooks that `nix develop` generates: clang-format (default LLVM style), ruff-format,
-ruff import sorting, prettier (md/yaml) and nixfmt.
+Formatting is done by pre-commit hooks that `nix develop` generates: clang-format, ruff-format, ruff import sorting,
+prettier (md/yaml) and nixfmt. `.clang-format` is a copy of ESPHome's and the ruff rules in `pyproject.toml` are based
+on ESPHome's. The hooks only enforce import sorting from those rules, since the code doesn't pass all of them yet.
 
 ## Architecture
 
