@@ -44,9 +44,6 @@
 #if defined(USE_WIFI) && defined(CONFIG_ENABLE_WIFI_STATION)
 #include <platform/ConnectivityManager.h>
 #endif // USE_WIFI && CONFIG_ENABLE_WIFI_STATION
-#include <setup_payload/ManualSetupPayloadGenerator.h>
-#include <setup_payload/QRCodeSetupPayloadGenerator.h>
-#include <setup_payload/SetupPayload.h>
 
 static const char *const TAG = "matter";
 static const char *const TAG_EVENT = "matter.event";
@@ -439,15 +436,10 @@ void MatterComponent::setup() {
   global_matter_component = this;
   chip::Logging::SetLogRedirectCallback(chip_log_callback);
 
-  uint16_t discriminator;
-  uint32_t passcode;
-  if (!setup_pairing_code(discriminator, passcode)) {
+  if (!setup_pairing_code(this->manual_pairing_code_, this->qr_code_)) {
     this->mark_failed();
     return;
   }
-  this->discriminator_ = discriminator;
-  this->passcode_ = passcode;
-  this->generate_commissioning_codes_();
 
 #ifdef USE_TEXT_SENSOR
   this->publish_commissioning_code_sensors_();
@@ -633,35 +625,6 @@ void MatterComponent::factory_reset() {
     }
   }
   App.safe_reboot();
-}
-
-void MatterComponent::generate_commissioning_codes_() {
-  chip::SetupPayload payload;
-  payload.version = 0;
-  payload.vendorID = CHIP_DEVICE_CONFIG_DEVICE_VENDOR_ID;
-  payload.productID = CHIP_DEVICE_CONFIG_DEVICE_PRODUCT_ID;
-  payload.commissioningFlow = chip::CommissioningFlow::kStandard;
-#ifdef CONFIG_ENABLE_CHIPOBLE
-  payload.rendezvousInformation.SetValue(chip::RendezvousInformationFlag::kBLE);
-#else
-  payload.rendezvousInformation.SetValue(
-      chip::RendezvousInformationFlag::kOnNetwork);
-#endif // CONFIG_ENABLE_CHIPOBLE
-  payload.discriminator.SetLongValue(this->discriminator_);
-  payload.setUpPINCode = this->passcode_;
-
-  if (chip::QRCodeSetupPayloadGenerator(payload).payloadBase38Representation(
-          this->qr_code_) != CHIP_NO_ERROR) {
-    this->qr_code_.clear();
-    ESP_LOGE(TAG, "  Failed to generate QR code");
-  }
-
-  if (chip::ManualSetupPayloadGenerator(payload)
-          .payloadDecimalStringRepresentation(this->manual_pairing_code_) !=
-      CHIP_NO_ERROR) {
-    this->manual_pairing_code_.clear();
-    ESP_LOGE(TAG, "  Failed to generate manual pairing code");
-  }
 }
 
 // The caller must hold the CHIP stack lock.

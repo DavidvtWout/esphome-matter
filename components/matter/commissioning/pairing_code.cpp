@@ -5,6 +5,7 @@
 #include "esphome/core/log.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 #include <sdkconfig.h>
 
@@ -18,6 +19,10 @@
 #include <lib/support/Base64.h>
 #include <lib/support/CodeUtils.h>
 #include <lib/support/Span.h>
+#include <platform/CHIPDeviceConfig.h>
+#include <setup_payload/ManualSetupPayloadGenerator.h>
+#include <setup_payload/QRCodeSetupPayloadGenerator.h>
+#include <setup_payload/SetupPayload.h>
 
 namespace esphome::matter {
 
@@ -186,7 +191,41 @@ private:
 };
 #endif // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
 
-bool setup_pairing_code(uint16_t &discriminator, uint32_t &passcode) {
+static void generate_codes(uint16_t discriminator, uint32_t passcode,
+                           std::string &manual_pairing_code,
+                           std::string &qr_code) {
+  chip::SetupPayload payload;
+  payload.version = 0;
+  payload.vendorID = CHIP_DEVICE_CONFIG_DEVICE_VENDOR_ID;
+  payload.productID = CHIP_DEVICE_CONFIG_DEVICE_PRODUCT_ID;
+  payload.commissioningFlow = chip::CommissioningFlow::kStandard;
+#ifdef CONFIG_ENABLE_CHIPOBLE
+  payload.rendezvousInformation.SetValue(chip::RendezvousInformationFlag::kBLE);
+#else
+  payload.rendezvousInformation.SetValue(
+      chip::RendezvousInformationFlag::kOnNetwork);
+#endif // CONFIG_ENABLE_CHIPOBLE
+  payload.discriminator.SetLongValue(discriminator);
+  payload.setUpPINCode = passcode;
+
+  if (chip::QRCodeSetupPayloadGenerator(payload).payloadBase38Representation(
+          qr_code) != CHIP_NO_ERROR) {
+    qr_code.clear();
+    ESP_LOGE(TAG, "  Failed to generate QR code");
+  }
+
+  if (chip::ManualSetupPayloadGenerator(payload)
+          .payloadDecimalStringRepresentation(manual_pairing_code) !=
+      CHIP_NO_ERROR) {
+    manual_pairing_code.clear();
+    ESP_LOGE(TAG, "  Failed to generate manual pairing code");
+  }
+}
+
+bool setup_pairing_code(std::string &manual_pairing_code,
+                        std::string &qr_code) {
+  uint16_t discriminator;
+  uint32_t passcode;
   if (!load_or_generate_commissioning_data(discriminator, passcode))
     return false;
 
@@ -198,7 +237,14 @@ bool setup_pairing_code(uint16_t &discriminator, uint32_t &passcode) {
   esp_matter::set_custom_commissionable_data_provider(&data_provider);
 #endif // CONFIG_CUSTOM_COMMISSIONABLE_DATA_PROVIDER
 
+  generate_codes(discriminator, passcode, manual_pairing_code, qr_code);
   return true;
+}
+
+std::string format_manual_pairing_code(const std::string &code) {
+  if (code.length() != 11)
+    return code;
+  return code.substr(0, 4) + "-" + code.substr(4, 3) + "-" + code.substr(7, 4);
 }
 
 } // namespace esphome::matter

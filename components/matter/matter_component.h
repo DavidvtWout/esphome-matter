@@ -113,13 +113,10 @@ public:
   }
 
 private:
-  void generate_commissioning_codes_();
   // Defined in matter_endpoints.cpp
   bool create_endpoints_(esp_matter::node_t *node);
   void initialize_endpoint_mappings_();
 
-  uint16_t discriminator_{0};
-  uint32_t passcode_{0};
   std::string manual_pairing_code_;
   std::string qr_code_;
 #ifdef USE_TEXT_SENSOR
