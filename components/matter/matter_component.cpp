@@ -11,9 +11,9 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
-#include <esp_matter_client.h>
 #include <esp_random.h>
 #include <nvs.h>
 #include <string>
@@ -27,15 +27,22 @@
 #include <platform/ESP32/ThreadStackManagerImpl.h>
 #endif // CHIP_DEVICE_CONFIG_ENABLE_THREAD
 #include <lib/support/Base64.h>
+#include <lib/support/logging/CHIPLogging.h>
 #ifdef USE_OPENTHREAD
+#include <openthread/instance.h>
 #include <openthread/ip6.h>
+#include <openthread/thread.h>
 #endif // USE_OPENTHREAD
+#ifdef USE_WIFI
+#include <platform/ConnectivityManager.h>
+#endif // USE_WIFI
 #include <setup_payload/ManualSetupPayloadGenerator.h>
 #include <setup_payload/QRCodeSetupPayloadGenerator.h>
 #include <setup_payload/SetupPayload.h>
 
 static const char *const TAG = "matter";
 static const char *const TAG_EVENT = "matter.event";
+static const char *const TAG_CHIP = "chip";
 
 // Keys in the "chip-factory" NVS namespace, matching CHIP's ESP32Config key
 // names.
@@ -153,6 +160,29 @@ namespace esphome::matter {
 
 MatterComponent *global_matter_component =
     nullptr; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+
+// Replaces CHIP's own ESP32 logging. That uses printf for a part of each
+// message and a tag on the stack, but ESPHome only stores a pointer to the tag
+// when logging from other threads and prints it after the stack has been
+// reused.
+static void chip_log_callback(const char *module, uint8_t category,
+                              const char *msg, va_list args) {
+  char message[256];
+  vsnprintf(message, sizeof(message), msg, args);
+  int level;
+  switch (category) {
+  case chip::Logging::kLogCategory_Error:
+    level = ESPHOME_LOG_LEVEL_ERROR;
+    break;
+  case chip::Logging::kLogCategory_Progress:
+    level = ESPHOME_LOG_LEVEL_DEBUG;
+    break;
+  default:
+    level = ESPHOME_LOG_LEVEL_VERBOSE;
+    break;
+  }
+  esp_log_printf_(level, TAG_CHIP, __LINE__, "[%s] %s", module, message);
+}
 
 static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
   switch (event->Type) {
@@ -302,8 +332,42 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
   }
 }
 
+#ifdef USE_OPENTHREAD
+// Tell connectedhomeip when Thread connects, disconnects or changes role. Call
+// this after starting Matter, because connectedhomeip can't receive events
+// before that.
+static void forward_thread_state_changes() {
+  auto lock = esphome::openthread::InstanceLock::try_acquire(1000);
+  if (!lock) {
+    ESP_LOGE(TAG, "Failed to lock OpenThread to forward its state changes");
+    return;
+  }
+  otInstance *instance = lock.get_instance();
+
+  // OpenThread supports 3 of these callbacks on ESP-IDF. ESP-IDF and ESPHome
+  // both use one, so this is the last one.
+  otError error = otSetStateChangedCallback(
+      instance,
+      chip::DeviceLayer::ThreadStackManagerImpl::OnOpenThreadStateChange,
+      nullptr);
+  if (error != OT_ERROR_NONE) {
+    ESP_LOGE(TAG, "Failed to forward OpenThread state changes: %s",
+             otThreadErrorToString(error));
+    return;
+  }
+
+  // Thread may have connected before the callback was registered.
+  if (otThreadGetDeviceRole(instance) >= OT_DEVICE_ROLE_CHILD) {
+    chip::DeviceLayer::ThreadStackManagerImpl::OnOpenThreadStateChange(
+        OT_CHANGED_THREAD_ROLE, nullptr);
+  }
+}
+#endif // USE_OPENTHREAD
+
 void MatterComponent::setup() {
   global_matter_component = this;
+  chip::Logging::SetLogRedirectCallback(chip_log_callback);
+
   uint16_t discriminator;
   uint32_t passcode;
   if (!load_or_generate_commissioning_data(discriminator, passcode)) {
@@ -346,8 +410,11 @@ void MatterComponent::setup() {
 
 #ifdef USE_OPENTHREAD
   // ESPHome owns the OpenThread task/stack. connectedhomeip still needs its
-  // ThreadStackManager bound to that existing instance for Thread diagnostics
-  // and other Thread helpers.
+  // ThreadStackManager bound to that existing instance for DNS-SD, Thread
+  // diagnostics and other Thread helpers. Attaching replaces ESPHome's SRP
+  // client callbacks, so it must happen after ESPHome's SRP setup.
+  // This requires the connectedhomeip fork: upstream can't attach to an
+  // existing OpenThread instance.
   if (chip::DeviceLayer::ThreadStackMgrImpl()._AttachToThreadStack() !=
       CHIP_NO_ERROR) {
     ESP_LOGE(TAG, "Failed to attach ESPHome OpenThread stack to "
@@ -356,6 +423,25 @@ void MatterComponent::setup() {
     return;
   }
 #endif // USE_OPENTHREAD
+
+#ifdef USE_WIFI
+  // ESPHome owns the Wi-Fi connection. This must be set before Matter starts,
+  // otherwise connectedhomeip tries to manage the connection itself.
+  // This requires the connectedhomeip fork: upstream's InitWiFi() resets the
+  // mode, without any error.
+  CHIP_ERROR wifi_error =
+      chip::DeviceLayer::ConnectivityMgr().SetWiFiStationMode(
+          chip::DeviceLayer::ConnectivityManager::
+              kWiFiStationMode_ApplicationControlled);
+  if (wifi_error != CHIP_NO_ERROR) {
+    ESP_LOGE(TAG,
+             "Failed to set Wi-Fi station mode to application-controlled: "
+             "%" CHIP_ERROR_FORMAT,
+             wifi_error.Format());
+    this->mark_failed();
+    return;
+  }
+#endif // USE_WIFI
 
   /* Matter start */
   esp_err_t err = esp_matter::start(event_callback);
@@ -371,7 +457,8 @@ void MatterComponent::setup() {
   // ESPHome owns Thread, so CONFIG_ESP_MATTER_ENABLE_OPENTHREAD is disabled.
   // esp_matter::start() consequently skips advertising existing fabrics.
   // Start the advertiser on the Matter task after its server is initialized;
-  // the DNS-SD bridge registers these services with ESPHome's SRP client.
+  // connectedhomeip adds these services to the SRP host that ESPHome has set
+  // up.
   CHIP_ERROR advertising_error = chip::DeviceLayer::PlatformMgr().ScheduleWork(
       [](intptr_t) { chip::app::DnssdServer::Instance().StartServer(); }, 0);
   if (advertising_error != CHIP_NO_ERROR) {
@@ -382,9 +469,10 @@ void MatterComponent::setup() {
   } else {
     ESP_LOGD(TAG, "Scheduled Thread Matter operational advertisement");
   }
+
+  forward_thread_state_changes();
 #endif // USE_OPENTHREAD
 
-  esp_matter::client::binding_manager_init();
   replay_attribute_triggers(this);
   this->initialize_endpoint_mappings_();
 #ifdef USE_TEXT_SENSOR

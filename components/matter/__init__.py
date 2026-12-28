@@ -40,7 +40,7 @@ AUTO_LOAD = ["network"]
 MIN_ESPHOME_VERSION = "2026.9.0"
 # Used by CI: tools/esp-matter-version parses this file to get the version for the esp-matter
 # cache key. Don't rename this constant and keep it a plain string.
-ESP_MATTER_VERSION = "1.6.1~3"
+ESP_MATTER_VERSION = "1.6.1~4"
 
 
 def _configure_basic_information(config):
@@ -162,7 +162,7 @@ FINAL_VALIDATE_SCHEMA = _final_validate
 
 @coroutine_with_priority(CoroPriority.NETWORK_SERVICES)
 async def to_code(config: ConfigType):
-    # Make ESPHome also copy the C++ files in subdirectories like entities/ and overrides/.
+    # Make ESPHome also copy the C++ files in subdirectories like entities/.
     get_component("matter").recursive_sources = True
 
     var = cg.new_Pvariable(config[CONF_ID])
@@ -232,23 +232,11 @@ async def to_code(config: ConfigType):
     if use_openthread or not has_connectivity:
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_NUM_ADDRESSES", 6)
 
-    if use_openthread or use_wifi:
-        # Force the Matter DNS-SD bridge object into the final link. ESP-IDF may compile component
-        # sources that the static-link step still discards unless an exported symbol is referenced.
-        cg.add_build_flag("-Wl,-u,esphome_matter_link_dnssd")
-
     add_idf_sdkconfig_option("CONFIG_ENABLE_WIFI_AP", False)
     # CONFIG_ENABLE_WIFI_STATION is enabled by default and must explicitly be disabled when not needed.
     add_idf_sdkconfig_option(
         "CONFIG_ENABLE_WIFI_STATION", use_wifi or not has_connectivity
     )
-    if use_wifi:
-        cg.add_build_flag(
-            "-Wl,--wrap=_ZN4chip11DeviceLayer23ConnectivityManagerImpl8InitWiFiEv"
-        )
-        cg.add_build_flag(
-            "-Wl,--wrap=_ZN4chip11DeviceLayer8Internal10ESP32Utils13InitWiFiStackEv"
-        )
     if use_wifi or use_ethernet:
         # lwIP must add the route to the thread network via the border router to its routing table.
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_ND6_ROUTE_INFO_OPTION_SUPPORT", True)
@@ -279,3 +267,9 @@ async def to_code(config: ConfigType):
         # TODO: stop api from restarting device in commissioning mode?
 
     await register_endpoints(var, config)
+
+    if use_openthread or not has_connectivity:
+        # Optional in the Matter spec, but controllers use it to show the Thread network name and routing role.
+        add_idf_sdkconfig_option(
+            "CONFIG_SUPPORT_THREAD_NETWORK_DIAGNOSTICS_CLUSTER", True
+        )
