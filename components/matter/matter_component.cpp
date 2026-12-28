@@ -377,8 +377,11 @@ void MatterComponent::setup() {
 
 #ifdef USE_OPENTHREAD
   // ESPHome owns the OpenThread task/stack. connectedhomeip still needs its
-  // ThreadStackManager bound to that existing instance for Thread diagnostics
-  // and other Thread helpers.
+  // ThreadStackManager bound to that existing instance for DNS-SD, Thread
+  // diagnostics and other Thread helpers. Attaching replaces ESPHome's SRP
+  // client callbacks, so it must happen after ESPHome's SRP setup.
+  // This requires the connectedhomeip fork: upstream can't attach to an
+  // existing OpenThread instance.
   if (chip::DeviceLayer::ThreadStackMgrImpl()._AttachToThreadStack() !=
       CHIP_NO_ERROR) {
     ESP_LOGE(TAG, "Failed to attach ESPHome OpenThread stack to "
@@ -421,7 +424,8 @@ void MatterComponent::setup() {
   // ESPHome owns Thread, so CONFIG_ESP_MATTER_ENABLE_OPENTHREAD is disabled.
   // esp_matter::start() consequently skips advertising existing fabrics.
   // Start the advertiser on the Matter task after its server is initialized;
-  // the DNS-SD bridge registers these services with ESPHome's SRP client.
+  // connectedhomeip adds these services to the SRP host that ESPHome has set
+  // up.
   CHIP_ERROR advertising_error = chip::DeviceLayer::PlatformMgr().ScheduleWork(
       [](intptr_t) { chip::app::DnssdServer::Instance().StartServer(); }, 0);
   if (advertising_error != CHIP_NO_ERROR) {

@@ -162,7 +162,7 @@ FINAL_VALIDATE_SCHEMA = _final_validate
 
 @coroutine_with_priority(CoroPriority.NETWORK_SERVICES)
 async def to_code(config: ConfigType):
-    # Make ESPHome also copy the C++ files in subdirectories like entities/ and overrides/.
+    # Make ESPHome also copy the C++ files in subdirectories like entities/.
     get_component("matter").recursive_sources = True
 
     var = cg.new_Pvariable(config[CONF_ID])
@@ -231,11 +231,6 @@ async def to_code(config: ConfigType):
         add_idf_sdkconfig_option("CONFIG_ESP_MATTER_ENABLE_OPENTHREAD", False)
     if use_openthread or not has_connectivity:
         add_idf_sdkconfig_option("CONFIG_LWIP_IPV6_NUM_ADDRESSES", 6)
-
-    if use_openthread:
-        # Force the Matter DNS-SD bridge object into the final link. ESP-IDF may compile component
-        # sources that the static-link step still discards unless an exported symbol is referenced.
-        cg.add_build_flag("-Wl,-u,esphome_matter_link_dnssd")
 
     add_idf_sdkconfig_option("CONFIG_ENABLE_WIFI_AP", False)
     # CONFIG_ENABLE_WIFI_STATION is enabled by default and must explicitly be disabled when not needed.
