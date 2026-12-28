@@ -46,7 +46,7 @@ AUTO_LOAD = ["network"]
 MIN_ESPHOME_VERSION = "2026.9.0"
 # Used by CI: tools/esp-matter-version parses this file to get the version for the esp-matter
 # cache key. Don't rename this constant and keep it a plain string.
-ESP_MATTER_VERSION = "1.6.1~4"
+ESP_MATTER_VERSION = "1.6.1~6"
 
 
 def _configure_basic_information(config):
@@ -392,6 +392,14 @@ async def to_code(config: ConfigType):
         add_idf_sdkconfig_option("CONFIG_BT_NIMBLE_ENABLE_CONN_REATTEMPT", False)
 
     await register_endpoints(var, config)
+
+    if connectivity == CONNECTIVITY_ETHERNET:
+        # ESPHome owns the Ethernet hardware, but the Network Commissioning cluster starts connectedhomeip's own
+        # Ethernet driver. The Matter spec allows leaving out this cluster when the network is configured outside
+        # of Matter. Must run after register_endpoints(), which enables all mandatory root node clusters.
+        add_idf_sdkconfig_option("CONFIG_CUSTOM_NETWORK_CONFIG", True)
+        add_idf_sdkconfig_option("CONFIG_SUPPORT_NETWORK_COMMISSIONING_CLUSTER", False)
+        add_idf_sdkconfig_option("CONFIG_ETHERNET_NETWORK_COMMISSIONING_DRIVER", False)
 
     if connectivity == CONNECTIVITY_THREAD:
         # Optional in the Matter spec, but controllers use it to show the Thread network name and routing role.

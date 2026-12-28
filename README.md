@@ -22,7 +22,8 @@ Connectivity depends on which ESPHome networking components are configured:
 - **Matter-over-Wi-Fi**: If `wifi` is configured, Matter announces itself over mDNS and can be commissioned on the
   network.
 - **Matter-over-Thread**: Requires the `openthread` component.
-- **Matter-over-Ethernet**: Isn't supported yet and isn't actively being worked on. Feel free to implement it ;)
+- **Matter-over-Ethernet**: If `ethernet` is configured, Matter announces itself over mDNS and can be commissioned on
+  the network, just like Wi-Fi.
 - **BLE commissioning**: Without `openthread`, `wifi` or `ethernet`, esphome-matter falls back to BLE commissioning (the
   default for most matter devices). Devices with both Wi-Fi and Thread also need the `matter.connectivity` option to
   resolve ambiguity. See [BLE commissioning](docs/commissioning.md#ble-commissioning).
@@ -89,6 +90,8 @@ network:
 wifi: ...
 # Or:
 openthread: ...
+# Or:
+ethernet: ...
 
 matter:
   # connectivity: thread, wifi or ethernet. In most cases there is no ambiguity and this option can be ignored.
