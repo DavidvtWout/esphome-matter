@@ -176,9 +176,9 @@ matter:
 
 # Binary sensors
 
-There are several binary state sensors. These are [`contact_sensor`](generated/device_types.md#contact_sensor),
-[`rain_sensor`](generated/device_types.md#rain_sensor), and
-[`occupancy_sensor`](generated/device_types.md#occupancy_sensor). The `contact_sensor` and `rain_sensor` expose the same
+There are several binary state sensors. These are [contact_sensor](generated/device_types.md#contact_sensor),
+[rain_sensor](generated/device_types.md#rain_sensor), and
+[occupancy_sensor](generated/device_types.md#occupancy_sensor). The `contact_sensor` and `rain_sensor` expose the same
 boolean_state cluster, while the `occupancy_sensor` has its own occupancy_sensing cluster.
 
 ```yaml
@@ -201,12 +201,18 @@ matter:
     3:
       occupancy_sensor:
         occupancy: binary_sensor_id
+        with_features:
+          # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision, prediction must be enabled.
+      # Optionally, the binding cluster can be enabled;
+      # clusters:
+      #   binding:
 ```
 
-# [air_quality_sensor](generated/device_types.md#air_quality_sensor)
+# Air Quality Sensor
 
-The `Air Quality Sensor` supports many concentration measurements as well as temperature and humidity. Each measurement
-gets its own cluster. These clusters are only created when a sensor_id is mapped to that measurement cluster.
+The [Air Quality Sensor](generated/device_types.md#air_quality_sensor) supports many concentration measurements as well
+as temperature and humidity. Each measurement gets its own cluster. These clusters are only created when a sensor_id is
+mapped to that measurement cluster.
 
 ```yaml
 matter:
