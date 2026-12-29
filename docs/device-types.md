@@ -1,13 +1,22 @@
-Almost all device types can be created in esphome-matter. But some require extra configuration to be created correctly. However, creating a device type only allows other Matter devices to interact with these device types. It doesn't automatically mean that ESPHome can do anything useful with the clusters the device type creates yet.
+Almost all device types can be created in esphome-matter. But some require extra configuration to be created correctly.
+However, creating a device type only allows other Matter devices to interact with these device types. It doesn't
+automatically mean that ESPHome can do anything useful with the clusters the device type creates yet.
 
-Here is a list of all device types that are currently known to work and what functionality is supported.
-For a generated configuration overview of every supported device type and its optional features, see [device_types.md](generated/device_types.md).
+Here is a list of all device types that are currently known to work and what functionality is supported. For a generated
+configuration overview of every supported device type and its optional features, see
+[device_types.md](generated/device_types.md).
 
 # Lights
 
-The Matter light device types are [`on_off_light`](generated/device_types.md#on_off_light), [`dimmable_light`](generated/device_types.md#dimmable_light), [`color_temperature_light`](generated/device_types.md#color_temperature_light), and [`extended_color_light`](generated/device_types.md#extended_color_light). Each adds more functionality to the previous device type.
+The Matter light device types are [`on_off_light`](generated/device_types.md#on_off_light),
+[`dimmable_light`](generated/device_types.md#dimmable_light),
+[`color_temperature_light`](generated/device_types.md#color_temperature_light), and
+[`extended_color_light`](generated/device_types.md#extended_color_light). Each adds more functionality to the previous
+device type.
 
-All of the light device types can be created. `light_id` synchronizes on/off, brightness, color temperature, and XY color. Apple Home only shows a color picker when `hue_and_saturation` is enabled; Home Assistant can set color through XY without it.
+All of the light device types can be created. `light_id` synchronizes on/off, brightness, color temperature, and XY
+color. Apple Home only shows a color picker when `hue_and_saturation` is enabled; Home Assistant can set color through
+XY without it.
 
 ```yaml
 matter:
@@ -35,7 +44,10 @@ matter:
 
 For a complete overview of supported actions, see the documentation on [actions](actions.md).
 
-The Matter switch device types are [`on_off_light_switch`](generated/device_types.md#on_off_light_switch), [`dimmer_switch`](generated/device_types.md#dimmer_switch) and [`color_dimmer_switch`](generated/device_types.md#color_dimmer_switch). Instead of mapping an esphome entity to the switch device type, esphome actions are mapped to the endpoint on which the switch is created.
+The Matter switch device types are [`on_off_light_switch`](generated/device_types.md#on_off_light_switch),
+[`dimmer_switch`](generated/device_types.md#dimmer_switch) and
+[`color_dimmer_switch`](generated/device_types.md#color_dimmer_switch). Instead of mapping an esphome entity to the
+switch device type, esphome actions are mapped to the endpoint on which the switch is created.
 
 ```yaml
 matter:
@@ -64,7 +76,8 @@ switch:
 
 ### generic_switch
 
-This one is completely different from the other switch clusters. It doesn't support binding and works by sending events instead of commands.
+This one is completely different from the other switch clusters. It doesn't support binding and works by sending events
+instead of commands.
 
 ```yaml
 matter:
@@ -125,7 +138,14 @@ some_automation:
 
 # Simple sensor device types
 
-The "simple" sensor device types are [`temperature_sensor`](generated/device_types.md#temperature_sensor), [`humidity_sensor`](generated/device_types.md#humidity_sensor), [`light_sensor`](generated/device_types.md#light_sensor), [`pressure_sensor`](generated/device_types.md#pressure_sensor), [`flow_sensor`](generated/device_types.md#flow_sensor), and [`soil_sensor`](generated/device_types.md#soil_sensor). These all have a similar structure where they expose a measurement cluster with a `MeasuredValue` attribute (`SoilMoistureMeasuredValue` for the `soil_sensor`). Most of these clusters also have the `MinMeasuredValue`, `MaxMeasuredValue` and optional `Tolerance` attributes but these aren't supported yet.
+The "simple" sensor device types are [`temperature_sensor`](generated/device_types.md#temperature_sensor),
+[`humidity_sensor`](generated/device_types.md#humidity_sensor),
+[`light_sensor`](generated/device_types.md#light_sensor),
+[`pressure_sensor`](generated/device_types.md#pressure_sensor), [`flow_sensor`](generated/device_types.md#flow_sensor),
+and [`soil_sensor`](generated/device_types.md#soil_sensor). These all have a similar structure where they expose a
+measurement cluster with a `MeasuredValue` attribute (`SoilMoistureMeasuredValue` for the `soil_sensor`). Most of these
+clusters also have the `MinMeasuredValue`, `MaxMeasuredValue` and optional `Tolerance` attributes but these aren't
+supported yet.
 
 ```yaml
 matter:
@@ -156,7 +176,10 @@ matter:
 
 # Binary sensors
 
-There are several binary state sensors. These are [`contact_sensor`](generated/device_types.md#contact_sensor), [`rain_sensor`](generated/device_types.md#rain_sensor), and [`occupancy_sensor`](generated/device_types.md#occupancy_sensor). The `contact_sensor` and `rain_sensor` expose the same boolean_state cluster, while the `occupancy_sensor` has its own occupancy_sensing cluster.
+There are several binary state sensors. These are [`contact_sensor`](generated/device_types.md#contact_sensor),
+[`rain_sensor`](generated/device_types.md#rain_sensor), and
+[`occupancy_sensor`](generated/device_types.md#occupancy_sensor). The `contact_sensor` and `rain_sensor` expose the same
+boolean_state cluster, while the `occupancy_sensor` has its own occupancy_sensing cluster.
 
 ```yaml
 matter:
@@ -182,7 +205,8 @@ matter:
 
 # [air_quality_sensor](generated/device_types.md#air_quality_sensor)
 
-The `Air Quality Sensor` supports many concentration measurements as well as temperature and humidity. Each measurement gets its own cluster. These clusters are only created when a sensor_id is mapped to that measurement cluster.
+The `Air Quality Sensor` supports many concentration measurements as well as temperature and humidity. Each measurement
+gets its own cluster. These clusters are only created when a sensor_id is mapped to that measurement cluster.
 
 ```yaml
 matter:
@@ -205,11 +229,14 @@ matter:
 
 # [electrical_sensor](generated/device_types.md#electrical_sensor)
 
-This device type exposes clusters and attributes for power and energy measurements. However, this device type currently can't successfully be created in esphome-matter yet.
+This device type exposes clusters and attributes for power and energy measurements. However, this device type currently
+can't successfully be created in esphome-matter yet.
 
 # Untested / unsupported
 
-The following device types are untested. Many of them can still successfully be created. Interactions with these device types can be done with the [set_attribute](actions.md#set_attribute) action and [on_attribute](actions.md#on_attribute) trigger.
+The following device types are untested. Many of them can still successfully be created. Interactions with these device
+types can be done with the [set_attribute](actions.md#set_attribute) action and [on_attribute](actions.md#on_attribute)
+trigger.
 
 - [`door_lock`](generated/device_types.md#door_lock)
 - [`aggregator`](generated/device_types.md#aggregator)
