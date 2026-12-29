@@ -11,6 +11,14 @@ is automatically created. In esphome-matter these device types are the `on_off_l
 `color_dimmer_switch`. Furthermore, the `control_bridge`, `pump_controller`, `thermostat_controller` and
 `closure_controller` also automatically create the Binding cluster, but these device types are still untested.
 
+Other device types can send commands too. When an endpoint is used in a `matter.send_command` action, esphome-matter
+automatically adds the Binding cluster and the client cluster of that command to the endpoint. For example, an
+`occupancy_sensor` that sends the `on_off.on` command gets an On/Off client cluster, so it can be bound to a light. The
+deprecated `matter.<cluster>.<command>` actions don't do this.
+
+A binding is only accepted for a cluster that the endpoint has a client cluster for, so add the automation before you
+create the binding.
+
 When an automation calls `matter.send_command`, the device sends the command to each binding that matches the local
 endpoint and cluster.
 

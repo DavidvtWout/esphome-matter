@@ -29,10 +29,6 @@ matter:
         occupancy: presence
         with_features:
           - radar
-      # The binding cluster is optional for the occupancy sensor, but since we
-      # want to send commands to a bound Matter node, we need to enable it.
-      clusters:
-        binding:
 
 uart:
   id: mmwave_uart
@@ -50,6 +46,9 @@ binary_sensor:
     has_target:
       name: "Presence"
       id: presence
+      # Enable trigger_on_initial_state because otherwise a restart may incorrectly
+      # report no presence until the person leaves the room and comes back.
+      trigger_on_initial_state: true
       on_press: # on_press sounds a bit weird, but this is the trigger for the presence detection.
         - matter.send_command: occupancy_endpoint.on_off.on
       on_release:

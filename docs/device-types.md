@@ -203,10 +203,26 @@ matter:
         occupancy: binary_sensor_id
         with_features:
           # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision must be enabled.
-      # Optionally, the binding cluster can be enabled;
-      # clusters:
-      #   binding:
+      # The binding cluster is automatically added when this endpoint is used in a `matter.send_command` action.
 ```
+
+By default, ESPHome doesn't report the first value of a binary sensor as a change. If a sensor gets its first value
+after Matter has started, like the LD2410 presence sensor, that value isn't sent to Matter. After a restart, Matter then
+keeps reporting no presence until the person leaves the room and comes back. Set `trigger_on_initial_state` on the
+binary sensor to prevent this:
+
+```yaml
+binary_sensor:
+  - platform: ld2410
+    has_target:
+      id: binary_sensor_id
+      trigger_on_initial_state: true
+```
+
+This also runs the `on_press` or `on_release` automation for the first value. So if `on_release` turns off a light, the
+light also turns off when the device restarts while nobody is present.
+
+See [occupancy-sensor.yaml](../examples/occupancy-sensor.yaml) for a complete example that also controls a bound light.
 
 # Air Quality Sensor
 
