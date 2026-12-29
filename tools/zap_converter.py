@@ -85,6 +85,10 @@ EXCLUDED_CLUSTERS = {
     "proximity_ranging",
     "smoke_concentration_measurement",
 }
+# Feature codes per cluster that aren't supported by esp-matter as of Matter 1.6
+EXCLUDED_FEATURES = {
+    "occupancy_sensing": {"PRED"},
+}
 
 sys.path.insert(0, str(_DATA_MODEL_PATH))
 try:
@@ -1425,6 +1429,13 @@ def main():
     raw_device_types, raw_clusters, enums, bitmaps, structs = parse_data_model(
         args.data_model_path
     )
+    for cluster in raw_clusters:
+        excluded_features = EXCLUDED_FEATURES.get(cluster_key(cluster.name), ())
+        cluster.features = [
+            feature
+            for feature in cluster.features
+            if feature.code not in excluded_features
+        ]
     documentation_device_types = raw_device_types
     documentation_clusters = raw_clusters
     raw_device_types = [

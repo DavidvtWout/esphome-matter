@@ -17,6 +17,9 @@ from .units import percentage
 
 _LOGGER = logging.getLogger(__name__)
 
+# Features that esp-matter always enables when it creates the device type.
+ESP_MATTER_DEFAULT_FEATURES = {"room_air_conditioner": ("cooling",)}
+
 
 def _parse_cluster_include(cluster_id: int, data: dict) -> Cluster:
     cluster = CLUSTERS_BY_ID[cluster_id]

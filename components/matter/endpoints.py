@@ -25,6 +25,7 @@ from .data_model.device_types import (
     DEVICE_TYPES,
     DEVICE_TYPES_BY_CONF_KEY,
     DEVICE_TYPES_BY_ID,
+    ESP_MATTER_DEFAULT_FEATURES,
     DeviceType,
 )
 from .data_model.events import Event
@@ -151,10 +152,23 @@ class Endpoint:
                     continue
                 cluster_present |= device_cluster.required
                 device_features.extend(device_cluster.features)
-            for feature_name in device_config.get(CONF_WITH_FEATURES, ()):
+            for feature_name in (
+                *device_config.get(CONF_WITH_FEATURES, ()),
+                *ESP_MATTER_DEFAULT_FEATURES.get(config_key, ()),
+            ):
                 feature = cluster.get_feature(feature_name)
                 if feature is not None:
                     enabled_codes.add(feature.code)
+            # Some sensors enable features too, see _register_sensor_attribute().
+            for sensor_attribute in device_type.sensor_attributes:
+                if (
+                    sensor_attribute.cluster.id == cluster.id
+                    and sensor_attribute.conf_key in device_config
+                ):
+                    enabled_codes.update(
+                        cluster.get_feature(feature_name).code
+                        for feature_name in sensor_attribute.features
+                    )
 
         # A mandatory feature can make another conditional feature mandatory, so
         # evaluate the composed cluster/device-type conformance to a fixed point.
@@ -258,6 +272,17 @@ class Endpoint:
                     raise cv.Invalid(
                         f"Matter endpoint {self._endpoint_id} selects conflicting "
                         f"features for cluster '{cluster.name}': {', '.join(selected)}"
+                    )
+                if len(selected) < choice.min and any(
+                    feature.conformance.choice_applies(resulting_codes)
+                    for feature in features
+                ):
+                    quantity = "exactly" if choice.min == choice.max else "at least"
+                    names = ", ".join(feature.conf_key for feature in features)
+                    raise cv.Invalid(
+                        f"Matter endpoint {self._endpoint_id} needs {quantity} "
+                        f"{choice.min} of these features for the '{cluster.name}' "
+                        f"cluster: {names}. Add it to `{CONF_WITH_FEATURES}`."
                     )
 
             cluster_config = self._cluster_configs[cluster.conf_key]

@@ -202,7 +202,7 @@ matter:
       occupancy_sensor:
         occupancy: binary_sensor_id
         with_features:
-          # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision, prediction must be enabled.
+          # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision must be enabled.
       # Optionally, the binding cluster can be enabled;
       # clusters:
       #   binding:

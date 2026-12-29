@@ -75,6 +75,17 @@ class Conformance:
             raise ConformanceError("Composed conformance contains conflicting choices")
         return choices[0]
 
+    def choice_applies(self, enabled_features: set[str]) -> bool:
+        """Return whether the condition on the choice is met by the enabled features.
+
+        A choice can depend on other features. For example, closure_dimension only requires translation, rotation or
+        modulation when positioning is enabled. A condition that can't be evaluated counts as not met, so it never makes
+        a choice required.
+        """
+        return _rule_choice_applies(self.rule, enabled_features) or any(
+            component.choice_applies(enabled_features) for component in self.components
+        )
+
     def disposition(self, enabled_features: set[str]) -> ConformanceDisposition:
         dispositions = [_rule_disposition(self.rule, enabled_features)]
         dispositions.extend(
@@ -93,17 +104,10 @@ def _rule_choice(rule: Any) -> Choice | None:
     rule_type, payload = next(iter(rule.items()))
     if rule_type == "optional" and isinstance(payload, dict) and "choice" in payload:
         maximum = payload.get("max")
-        return Choice(
-            name=payload["choice"],
-            min=payload.get("min", 1),
-            max=(
-                maximum
-                if maximum is not None
-                else None
-                if payload.get("more") is True
-                else 1
-            ),
-        )
+        minimum = payload.get("min", 0 if maximum is not None else 1)
+        if maximum is None and payload.get("more") is not True:
+            maximum = 1
+        return Choice(payload["choice"], minimum, maximum)
     if rule_type in ("all", "otherwise"):
         choices = [choice for child in payload if (choice := _rule_choice(child))]
         if not choices:
@@ -112,6 +116,17 @@ def _rule_choice(rule: Any) -> Choice | None:
             raise ConformanceError("Conformance contains conflicting choices")
         return choices[0]
     return None
+
+
+def _rule_choice_applies(rule: Any, enabled_features: set[str]) -> bool:
+    if not isinstance(rule, dict) or len(rule) != 1:
+        return False
+    rule_type, payload = next(iter(rule.items()))
+    if rule_type == "optional" and isinstance(payload, dict) and "choice" in payload:
+        return _payload_matches(payload, enabled_features) is True
+    if rule_type in ("all", "otherwise"):
+        return any(_rule_choice_applies(child, enabled_features) for child in payload)
+    return False
 
 
 def _term_matches(term: Any, enabled_features: set[str]) -> bool | None:
@@ -266,7 +281,8 @@ def _select_requirement(
         for requirement in compatible
         if requirement.required_features <= enabled_features
     ]
-    if len(satisfied) == 1:
+    if satisfied:
+        # None of these need additional features, so it doesn't matter which one is used.
         return satisfied[0]
 
     best_score = max(
