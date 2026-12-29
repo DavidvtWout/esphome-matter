@@ -81,6 +81,7 @@ matter:
         light_id: rgbww_status_light
     8:
       occupancy_sensor:
+        occupancy: occupancy_binary_sensor
         with_features:
           - radar
     100:
@@ -98,6 +99,11 @@ matter:
           - radar
     105:
       fan:
+
+binary_sensor:
+  - platform: template
+    id: occupancy_binary_sensor
+    name: Occupancy
 
 sensor:
   - platform: internal_temperature

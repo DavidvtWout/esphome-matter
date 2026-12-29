@@ -91,13 +91,19 @@ def attribute_value_type(attribute: Attribute):
     return None
 
 
+def cluster_attribute_setter(cluster: "Cluster", attribute: Attribute):
+    """C++ function that sets an attribute with a chip_setter. Requires Cluster.chip_include."""
+    return cg.RawExpression(
+        f"esphome::matter::cluster_attribute_setter<&{cluster.chip_fqn}::{attribute.chip_setter}>"
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class SensorAttribute:
     conf_key: str
     converter: str
     sensor_type: MockObjClass = field(default_factory=lambda: Sensor)
     features: tuple[str, ...] = ()
-    code_driven: bool = False
     # Set by DeviceType:
     cluster: "Cluster | None" = None
     attribute: Attribute | None = None
@@ -106,47 +112,25 @@ class SensorAttribute:
 # Arranged by Cluster, Attribute
 SENSOR_ATTRIBUTES = {
     "boolean_state": {  # 0x0045
-        "StateValue": SensorAttribute(
-            "boolean_state", "boolean_state", BinarySensor, code_driven=True
-        )
+        "StateValue": SensorAttribute("boolean_state", "boolean_state", BinarySensor)
     },
     "occupancy_sensing": {  # 0x0406
         "Occupancy": SensorAttribute("occupancy", "occupancy", BinarySensor)
     },
     "illuminance_measurement": {  # 0x0400
-        "MeasuredValue": SensorAttribute(
-            "illuminance",
-            "illuminance",
-            code_driven=True,
-        )
+        "MeasuredValue": SensorAttribute("illuminance", "illuminance")
     },
     "temperature_measurement": {  # 0x0402
-        "MeasuredValue": SensorAttribute(
-            "temperature",
-            "temperature",
-            code_driven=True,
-        )
+        "MeasuredValue": SensorAttribute("temperature", "temperature")
     },
     "pressure_measurement": {  # 0x0403
-        "MeasuredValue": SensorAttribute(
-            "pressure",
-            "pressure",
-            code_driven=True,
-        )
+        "MeasuredValue": SensorAttribute("pressure", "pressure")
     },
     "flow_measurement": {  # 0x0404
-        "MeasuredValue": SensorAttribute(
-            "flow",
-            "flow",
-            code_driven=True,
-        )
+        "MeasuredValue": SensorAttribute("flow", "flow")
     },
     "relative_humidity_measurement": {  # 0x0405
-        "MeasuredValue": SensorAttribute(
-            "relative_humidity",
-            "percentage",
-            code_driven=True,
-        )
+        "MeasuredValue": SensorAttribute("relative_humidity", "percentage")
     },
     "electrical_power_measurement": {  # 0x0090
         "Voltage": SensorAttribute("voltage", "volts"),

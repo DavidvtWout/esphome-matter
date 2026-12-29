@@ -10,7 +10,11 @@ from esphome.core import CORE, ID
 from esphome.types import ConfigType
 
 from .const import *
-from .data_model.attributes import Attribute, attribute_value_type
+from .data_model.attributes import (
+    Attribute,
+    attribute_value_type,
+    cluster_attribute_setter,
+)
 from .data_model.clusters import CLUSTERS, CLUSTERS_BY_CONF_KEY, Cluster
 from .data_model.commands import Command
 from .data_model.events import Event
@@ -116,10 +120,7 @@ async def matter_set_attribute_to_code(
     cg.add(var.set_attribute_id(attribute.id))
     if attribute.chip_setter is not None:
         cg.add_global(cg.RawStatement(cluster.chip_include), prepend=True)
-        setter_expr = cg.RawExpression(
-            f"esphome::matter::cluster_attribute_setter<&{cluster.chip_fqn}::{attribute.chip_setter}>"
-        )
-        cg.add(var.set_setter(setter_expr))
+        cg.add(var.set_setter(cluster_attribute_setter(cluster, attribute)))
     value = await cg.templatable(config[CONF_VALUE], args, value_type)
     cg.add(var.set_value(value))
     return var

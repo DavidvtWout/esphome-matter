@@ -92,6 +92,10 @@ esp_matter_attr_val_t watts(float value) { return nullable_int64_scaled(value, 1
 namespace to_matter {
 
 bool attribute_value(const esp_matter_attr_val_t &value, esp_matter_val_type_t type, esp_matter_attr_val_t &out) {
+  // Null is a reserved value that is different for each type.
+  if (value.is_null() && value.type != type)
+    return false;
+
   out.type = type;
   switch (out.get_storage_type()) {
     case ESP_MATTER_VAL_TYPE_BOOLEAN:

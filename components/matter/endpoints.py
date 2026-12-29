@@ -18,7 +18,12 @@ from .actions import (
     get_event_from_config,
 )
 from .const import *
-from .data_model.attributes import Attribute, SensorAttribute, attribute_value_type
+from .data_model.attributes import (
+    Attribute,
+    SensorAttribute,
+    attribute_value_type,
+    cluster_attribute_setter,
+)
 from .data_model.clusters import CLUSTERS, CLUSTERS_BY_CONF_KEY, Cluster
 from .data_model.conformance import (
     ConformanceDisposition,
@@ -485,42 +490,14 @@ class Endpoint:
         converter = cg.RawExpression(
             f"esphome::matter::conversion::{sensor_attribute.converter}"
         )
+        args = [sensor, self._endpoint_id, cluster.id, attribute.id, converter]
+        if attribute.chip_setter is not None:
+            self.global_includes.add(cluster.chip_include)
+            args.append(cluster_attribute_setter(cluster, attribute))
         if sensor_attribute.sensor_type is BinarySensor:
-            args = [sensor, self._endpoint_id, cluster.id, attribute.id, converter]
-            if sensor_attribute.code_driven:
-                if cluster.chip_include is not None:
-                    self.global_includes.add(cluster.chip_include)
-                args.append(
-                    cg.RawExpression("esphome::matter::update_boolean_state_attribute")
-                )
             cg.add(var.register_binary_sensor_attribute(*args))
-        elif sensor_attribute.code_driven:
-            if cluster.chip_include is not None:
-                self.global_includes.add(cluster.chip_include)
-            if cluster.chip_fqn is None:
-                raise cv.Invalid(
-                    f"Cluster {cluster.conf_key} does not define a CHIP class"
-                )
-            cluster_type = cg.RawExpression(cluster.chip_fqn)
-            value_type = cg.RawExpression(
-                {
-                    "int16s": "int16_t",
-                    "int16u": "uint16_t",
-                    "temperature": "int16_t",
-                }[attribute.type]
-            )
-            setter = cg.RawExpression(f"&{cluster.chip_fqn}::SetMeasuredValue")
-            register = var.register_code_driven_sensor_attribute.template(
-                cluster_type, value_type, setter
-            )
-            cg.add(
-                register(sensor, self._endpoint_id, cluster.id, attribute.id, converter)
-            )
         else:
-            register_sensor_attribute = var.register_sensor_attribute(
-                sensor, self._endpoint_id, cluster.id, attribute.id, converter
-            )
-            cg.add(register_sensor_attribute)
+            cg.add(var.register_sensor_attribute(*args))
 
     def _make_cluster_lines(self, cluster: Cluster):
         """Build lines for a cluster not created by a device type."""
