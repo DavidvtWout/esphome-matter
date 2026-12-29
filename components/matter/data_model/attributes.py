@@ -65,28 +65,25 @@ def attribute_value_type(attribute: Attribute):
         "voltage_mv",
     ):
         return cg.int64
-    if (
-        type_name
-        in (
-            "int8u",
-            "int16u",
-            "int24u",
-            "int32u",
-            "int64u",
-            "enum8",
-            "enum16",
-            "bitmap16",
-            "elapsed_s",
-            "epoch_s",
-            "epoch_us",
-            "fabric_idx",
-            "node_id",
-            "percent",
-            "percent100ths",
-            "vendor_id",
-        )
-        or type_name.endswith("Enum")
-        or type_name.endswith("Bitmap")
+    if type_name in (
+        "int8u",
+        "int16u",
+        "int24u",
+        "int32u",
+        "int64u",
+        "enum8",
+        "enum16",
+        "bitmap8",
+        "bitmap16",
+        "bitmap32",
+        "elapsed_s",
+        "epoch_s",
+        "epoch_us",
+        "fabric_idx",
+        "node_id",
+        "percent",
+        "percent100ths",
+        "vendor_id",
     ):
         return cg.uint64
     return None
