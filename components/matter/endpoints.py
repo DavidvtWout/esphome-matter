@@ -12,7 +12,11 @@ from esphome.const import CONF_ID, CONF_LIGHT_ID, CONF_TRIGGER_ID
 from esphome.core import CORE, ID
 from esphome.types import ConfigType
 
-from .actions import get_attribute_from_config, get_event_from_config
+from .actions import (
+    get_attribute_from_config,
+    get_command_from_config,
+    get_event_from_config,
+)
 from .const import *
 from .data_model.attributes import Attribute, SensorAttribute, attribute_value_type
 from .data_model.clusters import CLUSTERS, CLUSTERS_BY_CONF_KEY, Cluster
@@ -111,6 +115,7 @@ class Endpoint:
         self._endpoint_id = endpoint_id
         self._config = config
         self.usages: list[tuple[Cluster, Attribute | Event]] = []
+        self.client_cluster_ids: set[int] = set()
         self.enabled_sdkconfig_options: set[str] = set()
         self.global_includes: set[str] = set()
         self._cluster_configs: defaultdict[str, _ClusterConfig] = defaultdict(
@@ -328,6 +333,10 @@ class Endpoint:
             for configured_feature in config.get(CONF_WITH_FEATURES, ()):
                 if feature := cluster.get_feature(configured_feature):
                     cluster_config.enabled_features[feature.name] = True
+
+        # A client cluster needs the binding cluster to know which nodes to send commands to.
+        if self.client_cluster_ids:
+            self._cluster_configs["binding"].created |= False
 
         await self._register_attribute_automations(var)
 
@@ -556,6 +565,16 @@ class Endpoint:
                     self._make_cluster_lines(CLUSTERS_BY_CONF_KEY[cluster_key])
                 )
 
+        # Client clusters don't have attributes or features, so unlike server clusters they can all be created with the
+        # generic create function. If the cluster already exists on the endpoint, this only adds the client flag.
+        for cluster_id in sorted(self.client_cluster_ids):
+            lines.extend(
+                (
+                    f"if (esp_matter::cluster::create(endpoint, {cluster_id}, esp_matter::CLUSTER_FLAG_CLIENT) == nullptr)",
+                    "  return false;",
+                )
+            )
+
         # Choice features must be present in the config used to create their
         # cluster. Other features on device-type-created clusters are added
         # directly after the device type has created the cluster.
@@ -622,17 +641,20 @@ def build_endpoints(matter_config: dict, full_config: Config) -> EndpointRegistr
     for endpoint_id, endpoint_config in matter_config[CONF_ENDPOINTS].items():
         endpoints.register(Endpoint(endpoint_id, endpoint_config))
 
-    # Register matter actions that might require specific features to the endpoints.
+    # Register matter actions that might require specific features or client clusters to the endpoints.
     for action_type, action in iter_matter_actions(full_config):
-        if action_type not in ("matter.send_event", "matter.set_attribute"):
-            continue
-        endpoint = endpoints.lookup(action[CONF_ENDPOINT])
         if action_type == "matter.send_event":
             cluster, event = get_event_from_config(action)
-            endpoint.register_usage(cluster, event)
-        else:
+            endpoints.lookup(action[CONF_ENDPOINT]).register_usage(cluster, event)
+        elif action_type == "matter.set_attribute":
             cluster, attribute = get_attribute_from_config(action)
-            endpoint.register_usage(cluster, attribute)
+            endpoints.lookup(action[CONF_ENDPOINT]).register_usage(cluster, attribute)
+        elif action_type == "matter.send_command":
+            cluster, _ = get_command_from_config(action)
+            endpoints.lookup(action[CONF_ENDPOINT]).client_cluster_ids.add(cluster.id)
+        elif action_type == "matter._send_command":
+            endpoint = endpoints.lookup(action[CONF_ENDPOINT_ID])
+            endpoint.client_cluster_ids.add(action[CONF_CLUSTER_ID])
 
     for endpoint in endpoints:
         endpoint.resolve()

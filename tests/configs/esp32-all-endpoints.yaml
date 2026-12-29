@@ -33,6 +33,11 @@ esphome:
           path: generic_switch_endpoint.switch.short_release
           fields:
             previous_position: 1
+      - matter.send_command:
+          path: 8.on_off.on_with_timed_off
+          arguments:
+            on_time: 30s
+            off_wait_time: 0s
 
 esp32:
   toolchain: esp-idf
@@ -74,6 +79,10 @@ matter:
     7:
       extended_color_light:
         light_id: rgbww_status_light
+    8:
+      occupancy_sensor:
+        with_features:
+          - radar
     100:
       temperature_sensor:
         temperature: internal_temp

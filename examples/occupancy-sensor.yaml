@@ -51,11 +51,9 @@ binary_sensor:
       name: "Presence"
       id: presence
       on_press: # on_press sounds a bit weird, but this is the trigger for the presence detection.
-        - matter.send_command:
-            path: occupancy_endpoint.on_off.on_with_timed_off
-            arguments:
-              on_time: 30s
-              off_wait_time: 0s
+        - matter.send_command: occupancy_endpoint.on_off.on
+      on_release:
+        - matter.send_command: occupancy_endpoint.on_off.off
     has_moving_target:
       name: "Moving Target"
     has_still_target:
