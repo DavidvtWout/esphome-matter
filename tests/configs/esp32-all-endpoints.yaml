@@ -6,6 +6,25 @@ esphome:
       - matter.set_attribute:
           path: 4.on_off.on_off
           value: true
+      # These attributes are set with a setter of the connectedhomeip cluster class.
+      - matter.set_attribute:
+          path: generic_switch_endpoint.switch.current_position
+          value: 1
+      - matter.set_attribute:
+          path: 101.temperature_measurement.measured_value
+          value: 2000
+      - matter.set_attribute:
+          path: 102.boolean_state.state_value
+          value: true
+      - matter.set_attribute:
+          path: 103.air_quality.air_quality
+          value: 1
+      - matter.set_attribute:
+          path: 104.occupancy_sensing.occupancy
+          value: 1
+      - matter.set_attribute:
+          path: 105.fan_control.percent_current
+          value: 50
       - matter.send_event:
           path: generic_switch_endpoint.switch.initial_press
           fields:
@@ -60,6 +79,16 @@ matter:
         temperature: internal_temp
     101:
       temperature_sensor: internal_temp
+    102:
+      contact_sensor:
+    103:
+      air_quality_sensor:
+    104:
+      occupancy_sensor:
+        with_features:
+          - radar
+    105:
+      fan:
 
 sensor:
   - platform: internal_temperature

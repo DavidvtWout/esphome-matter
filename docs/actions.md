@@ -160,8 +160,9 @@ matter.set_attribute:
 Use the raw Matter value or a lambda that returns it. For example, `current_level` uses `127` for half brightness. You
 can also [convert an ESPHome value in a lambda](#converting-light-values).
 
-More complicated values such as structs aren't supported yet. Also, some attributes require delegates in esp-matter and
-this has also not been implemented yet.
+Not all attributes can be set. For example, lists and structs aren't supported yet, and some attributes require
+delegates in esp-matter, which haven't been implemented yet. See [this overview](dev/set-attribute-support.md) for the
+attributes that can and can't be set.
 
 # on_attribute
 
@@ -183,10 +184,11 @@ matter:
             state: !lambda return value;
 ```
 
-An update from `matter.set_attribute` can also trigger `on_attribute`. To prevent feedback loops, esphome-matter ignores
-a `matter.set_attribute` action that writes back to the same endpoint, cluster and attribute while the trigger is
-running. This protection ends when the automation yields, for example at a `delay`. If you write to a different
-attribute or update an entity asynchronously, check whether its value has changed before writing back.
+An update from `matter.set_attribute` can also trigger `on_attribute`, except for the
+[attributes with a typed setter](dev/set-attribute-support.md#set-with-a-typed-setter). To prevent feedback loops,
+esphome-matter ignores a `matter.set_attribute` action that writes back to the same endpoint, cluster and attribute
+while the trigger is running. This protection ends when the automation yields, for example at a `delay`. If you write to
+a different attribute or update an entity asynchronously, check whether its value has changed before writing back.
 
 ### Converting light values
 

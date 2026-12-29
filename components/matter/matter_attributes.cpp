@@ -83,10 +83,11 @@ struct AttributeActionUpdate {
   esp_matter_attr_val_t value;
   // Keeps the text of a string alive, because `value` only points to it.
   std::string text;
+  MatterAttributeSetter setter;
 };
 
 void set_attribute_value_on_matter_thread(uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_id,
-                                          const esp_matter_attr_val_t &value) {
+                                          const esp_matter_attr_val_t &value, MatterAttributeSetter setter) {
   esp_matter_val_type_t type = esp_matter::attribute::get_val_type(endpoint_id, cluster_id, attribute_id);
   if (type == ESP_MATTER_VAL_TYPE_INVALID) {
     ESP_LOGE(TAG, "Cannot set unknown attribute: endpoint=%u cluster=0x%08" PRIx32 " attribute=0x%08" PRIx32,
@@ -101,6 +102,15 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id, uint32_t cluster
     return;
   }
 
+  if (setter != nullptr) {
+    CHIP_ERROR err = setter(endpoint_id, cluster_id, attribute_value);
+    if (err != CHIP_NO_ERROR) {
+      ESP_LOGE(TAG, "Failed to set attribute: endpoint=%u cluster=0x%08" PRIx32 " attribute=0x%08" PRIx32 ": %s",
+               endpoint_id, cluster_id, attribute_id, err.AsString());
+    }
+    return;
+  }
+
   esp_err_t err = esp_matter::attribute::update(endpoint_id, cluster_id, attribute_id, &attribute_value);
   if (err != ESP_OK) {
     ESP_LOGE(TAG, "Failed to set attribute: endpoint=%u cluster=0x%08" PRIx32 " attribute=0x%08" PRIx32 ": %s",
@@ -110,7 +120,8 @@ void set_attribute_value_on_matter_thread(uint16_t endpoint_id, uint32_t cluster
 
 void update_attribute_action_on_matter_thread(intptr_t context) {
   auto *update = reinterpret_cast<AttributeActionUpdate *>(context);
-  set_attribute_value_on_matter_thread(update->endpoint_id, update->cluster_id, update->attribute_id, update->value);
+  set_attribute_value_on_matter_thread(update->endpoint_id, update->cluster_id, update->attribute_id, update->value,
+                                       update->setter);
   delete update;
 }
 
@@ -131,11 +142,11 @@ MatterAttributeDispatchGuard::~MatterAttributeDispatchGuard() {
 }
 
 void set_attribute_value(uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_id,
-                         const esp_matter_attr_val_t &value) {
+                         const esp_matter_attr_val_t &value, MatterAttributeSetter setter) {
   if (is_attribute_update_echo(endpoint_id, cluster_id, attribute_id))
     return;
 
-  auto *update = new AttributeActionUpdate{endpoint_id, cluster_id, attribute_id, value, {}};
+  auto *update = new AttributeActionUpdate{endpoint_id, cluster_id, attribute_id, value, {}, setter};
   if (conversion::from_matter::attribute_value(value, update->text))
     update->value.val.a.b = reinterpret_cast<uint8_t *>(update->text.data());
 
@@ -147,8 +158,10 @@ void set_attribute_value(uint16_t endpoint_id, uint32_t cluster_id, uint32_t att
   }
 }
 
-void set_attribute_value(uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_id, std::string value) {
-  set_attribute_value(endpoint_id, cluster_id, attribute_id, esp_matter_long_char_str(value.data(), value.size()));
+void set_attribute_value(uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_id, std::string value,
+                         MatterAttributeSetter setter) {
+  set_attribute_value(endpoint_id, cluster_id, attribute_id, esp_matter_long_char_str(value.data(), value.size()),
+                      setter);
 }
 
 void MatterComponent::register_attribute_callback(uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_id,

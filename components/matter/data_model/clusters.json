@@ -6587,7 +6587,8 @@
         "server": true,
         "max": 254,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetCurrentPosition"
       },
       "2": {
         "define": "MULTI_PRESS_MAX",
@@ -7325,7 +7326,8 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetStateValue"
       }
     },
     "events": {
@@ -8192,7 +8194,8 @@
         "max": 6,
         "writable": false,
         "optional": false,
-        "default": "0"
+        "default": "0",
+        "chip_setter": "SetAirQuality"
       }
     }
   },
@@ -8245,7 +8248,8 @@
           "mandatory": {
             "feature": "SMOKE"
           }
-        }
+        },
+        "chip_setter": "SetSmokeState"
       },
       "2": {
         "define": "CO_STATE",
@@ -8259,7 +8263,8 @@
           "mandatory": {
             "feature": "CO"
           }
-        }
+        },
+        "chip_setter": "SetCOState"
       },
       "3": {
         "define": "BATTERY_ALERT",
@@ -8268,7 +8273,8 @@
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetBatteryAlert"
       },
       "4": {
         "define": "DEVICE_MUTED",
@@ -8288,7 +8294,8 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetTestInProgress"
       },
       "6": {
         "define": "HARDWARE_FAULTALERT",
@@ -8296,7 +8303,8 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetHardwareFaultAlert"
       },
       "7": {
         "define": "END_OF_SERVICEALERT",
@@ -8305,7 +8313,8 @@
         "server": true,
         "max": 1,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetEndOfServiceAlert"
       },
       "8": {
         "define": "INTERCONNECT_SMOKE_ALARM",
@@ -8550,7 +8559,9 @@
         "priority": "info",
         "fields": []
       }
-    }
+    },
+    "chip_fqn": "chip::app::Clusters::SmokeCoAlarmCluster",
+    "chip_include": "#include <app/clusters/smoke-co-alarm-server/SmokeCoAlarmCluster.h>"
   },
   "94": {
     "name": "Microwave Oven Mode",
@@ -9917,7 +9928,8 @@
           "mandatory": {
             "feature": "CON"
           }
-        }
+        },
+        "chip_setter": "UpdateCondition"
       },
       "1": {
         "define": "DEGRADATION_DIRECTION",
@@ -9940,7 +9952,8 @@
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "UpdateChangeIndication"
       },
       "3": {
         "define": "IN_PLACE_INDICATOR",
@@ -9986,7 +9999,9 @@
           "optional": true
         }
       }
-    }
+    },
+    "chip_fqn": "chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster",
+    "chip_include": "#include <app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h>"
   },
   "114": {
     "name": "Activated Carbon Filter Monitoring",
@@ -10026,7 +10041,8 @@
           "mandatory": {
             "feature": "CON"
           }
-        }
+        },
+        "chip_setter": "UpdateCondition"
       },
       "1": {
         "define": "DEGRADATION_DIRECTION",
@@ -10049,7 +10065,8 @@
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "UpdateChangeIndication"
       },
       "3": {
         "define": "IN_PLACE_INDICATOR",
@@ -10095,7 +10112,9 @@
           "optional": true
         }
       }
-    }
+    },
+    "chip_fqn": "chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster",
+    "chip_include": "#include <app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h>"
   },
   "128": {
     "name": "Boolean State Configuration",
@@ -10480,7 +10499,8 @@
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "UpdateCurrentState"
       },
       "5": {
         "define": "TARGET_STATE",
@@ -10503,7 +10523,8 @@
           "mandatory": {
             "feature": "LVL"
           }
-        }
+        },
+        "chip_setter": "UpdateCurrentLevel"
       },
       "7": {
         "define": "TARGET_LEVEL",
@@ -10643,7 +10664,9 @@
           "optional": true
         }
       }
-    }
+    },
+    "chip_fqn": "chip::app::Clusters::ValveConfigurationAndControlCluster",
+    "chip_include": "#include <app/clusters/valve-configuration-and-control-server/ValveConfigurationAndControlCluster.h>"
   },
   "144": {
     "name": "Electrical Power Measurement",
@@ -19093,7 +19116,8 @@
         "server": true,
         "max": 100,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetPercentCurrent"
       },
       "4": {
         "define": "SPEED_MAX",
@@ -19134,7 +19158,8 @@
           "mandatory": {
             "feature": "SPD"
           }
-        }
+        },
+        "chip_setter": "SetSpeedCurrent"
       },
       "7": {
         "define": "ROCK_SUPPORT",
@@ -21269,7 +21294,8 @@
         "max": 0,
         "writable": false,
         "optional": false,
-        "default": "0x0000"
+        "default": "0x0000",
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "ILLUM_MIN_MEASURED_VALUE",
@@ -21328,7 +21354,8 @@
         "server": true,
         "min": -27315,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "TEMP_MIN_MEASURED_VALUE",
@@ -21383,7 +21410,8 @@
         "type": "int16s",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "PRESSURE_MIN_MEASURED_VALUE",
@@ -21429,7 +21457,8 @@
           "mandatory": {
             "feature": "EXT"
           }
-        }
+        },
+        "chip_setter": "SetScaledValue"
       },
       "17": {
         "define": "PRESSURE_MIN_SCALED_VALUE",
@@ -21504,7 +21533,8 @@
         "type": "int16u",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "FLOW_MIN_MEASURED_VALUE",
@@ -21551,7 +21581,8 @@
         "server": true,
         "max": 10000,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "RELATIVE_HUMIDITY_MIN_MEASURED_VALUE",
@@ -21738,7 +21769,8 @@
         "server": true,
         "max": 1,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetOccupancy"
       },
       "1": {
         "define": "OCCUPANCY_SENSOR_TYPE",

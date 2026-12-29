@@ -26,6 +26,7 @@ class Attribute:
     server: bool = False
     client: bool = False
     conformance: Conformance | None = field(default=None, compare=False, hash=False)
+    chip_setter: str | None = None
 
     @classmethod
     def from_dict(cls, attribute_id: int, data: dict):
@@ -40,6 +41,7 @@ class Attribute:
             server=data.get("server", False),
             client=data.get("client", False),
             conformance=Conformance.from_dict(data.get("conformance")),
+            chip_setter=data.get("chip_setter"),
         )
 
 

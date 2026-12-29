@@ -93,7 +93,12 @@
     "sdkconfig_option": "CONFIG_SUPPORT_OPERATIONAL_STATE_RVC_CLUSTER"
   },
   "Switch": {
-    "esp_matter_namespace": "switch_cluster"
+    "esp_matter_namespace": "switch_cluster",
+    "attributes": {
+      "1": {
+        "chip_setter": "SetCurrentPosition"
+      }
+    }
   },
   "Color Control": {
     "chip_fqn": "ColorControlServer",
@@ -128,14 +133,139 @@
     }
   },
   "Fan Control": {
+    "attributes": {
+      "3": {
+        "chip_setter": "SetPercentCurrent"
+      },
+      "6": {
+        "chip_setter": "SetSpeedCurrent"
+      }
+    },
     "features": {
       "AUT": {
         "esp_matter_namespace": "fan_auto"
       }
     }
   },
+  "Smoke CO Alarm": {
+    "chip_fqn": "chip::app::Clusters::SmokeCoAlarmCluster",
+    "chip_include": "#include <app/clusters/smoke-co-alarm-server/SmokeCoAlarmCluster.h>",
+    "attributes": {
+      "1": {
+        "chip_setter": "SetSmokeState"
+      },
+      "2": {
+        "chip_setter": "SetCOState"
+      },
+      "3": {
+        "chip_setter": "SetBatteryAlert"
+      },
+      "5": {
+        "chip_setter": "SetTestInProgress"
+      },
+      "6": {
+        "chip_setter": "SetHardwareFaultAlert"
+      },
+      "7": {
+        "chip_setter": "SetEndOfServiceAlert"
+      }
+    }
+  },
+  "Valve Configuration and Control": {
+    "chip_fqn": "chip::app::Clusters::ValveConfigurationAndControlCluster",
+    "chip_include": "#include <app/clusters/valve-configuration-and-control-server/ValveConfigurationAndControlCluster.h>",
+    "attributes": {
+      "4": {
+        "chip_setter": "UpdateCurrentState"
+      },
+      "6": {
+        "chip_setter": "UpdateCurrentLevel"
+      }
+    }
+  },
+  "HEPA Filter Monitoring": {
+    "chip_fqn": "chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster",
+    "chip_include": "#include <app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h>",
+    "attributes": {
+      "0": {
+        "chip_setter": "UpdateCondition"
+      },
+      "2": {
+        "chip_setter": "UpdateChangeIndication"
+      }
+    }
+  },
+  "Activated Carbon Filter Monitoring": {
+    "chip_fqn": "chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster",
+    "chip_include": "#include <app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h>",
+    "attributes": {
+      "0": {
+        "chip_setter": "UpdateCondition"
+      },
+      "2": {
+        "chip_setter": "UpdateChangeIndication"
+      }
+    }
+  },
   "Occupancy Sensing": {
     "chip_fqn": "chip::app::Clusters::OccupancySensingCluster",
-    "chip_include": "#include <app/clusters/occupancy-sensor-server/OccupancySensingCluster.h>"
+    "chip_include": "#include <app/clusters/occupancy-sensor-server/OccupancySensingCluster.h>",
+    "attributes": {
+      "0": {
+        "chip_setter": "SetOccupancy"
+      }
+    }
+  },
+  "Boolean State": {
+    "attributes": {
+      "0": {
+        "chip_setter": "SetStateValue"
+      }
+    }
+  },
+  "Air Quality": {
+    "attributes": {
+      "0": {
+        "chip_setter": "SetAirQuality"
+      }
+    }
+  },
+  "Illuminance Measurement": {
+    "attributes": {
+      "0": {
+        "chip_setter": "SetMeasuredValue"
+      }
+    }
+  },
+  "Temperature Measurement": {
+    "attributes": {
+      "0": {
+        "chip_setter": "SetMeasuredValue"
+      }
+    }
+  },
+  "Pressure Measurement": {
+    "attributes": {
+      "0": {
+        "chip_setter": "SetMeasuredValue"
+      },
+      "16": {
+        "chip_setter": "SetScaledValue"
+      }
+    }
+  },
+  "Flow Measurement": {
+    "attributes": {
+      "0": {
+        "chip_setter": "SetMeasuredValue"
+      }
+    }
+  },
+  "Relative Humidity Measurement": {
+    "attributes": {
+      "0": {
+        "chip_setter": "SetMeasuredValue"
+      }
+    }
   }
 }
