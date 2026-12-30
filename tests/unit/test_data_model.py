@@ -3,6 +3,9 @@ from pathlib import Path
 
 import pytest
 
+from components.matter.data_model.attributes import attribute_value_type
+from components.matter.data_model.clusters import CLUSTERS
+
 DATA_MODEL_DIR = Path(__file__).parents[2] / "components" / "matter" / "data_model"
 
 
@@ -63,3 +66,17 @@ def test_device_type_required_commands(data_model: tuple[dict, dict]) -> None:
                     f"unknown command {required_command} on cluster "
                     f"{cluster['name']} ({cluster_id})"
                 )
+
+
+def test_attribute_setters() -> None:
+    """Attributes with a setter must be read-only and have a type that matter.set_attribute supports."""
+    attributes = []
+    for cluster in CLUSTERS:
+        for attribute in cluster.attributes:
+            if attribute.chip_setter is not None:
+                attributes.append(attribute)
+    assert attributes
+    for attribute in attributes:
+        assert attribute.server, attribute.name
+        assert not attribute.writable, attribute.name
+        assert attribute_value_type(attribute) is not None, attribute.name

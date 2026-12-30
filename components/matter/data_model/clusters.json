@@ -14,7 +14,7 @@
       "1": {
         "define": "IDENTIFY_TYPE",
         "name": "IdentifyType",
-        "type": "IdentifyTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 5,
         "writable": false,
@@ -81,7 +81,7 @@
       "0": {
         "define": "GROUP_NAME_SUPPORT",
         "name": "NameSupport",
-        "type": "NameSupportBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 128,
         "writable": false,
@@ -258,7 +258,7 @@
       "16387": {
         "define": "START_UP_ON_OFF",
         "name": "StartUpOnOff",
-        "type": "StartUpOnOffEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": true,
@@ -548,7 +548,7 @@
       "15": {
         "define": "OPTIONS",
         "name": "Options",
-        "type": "OptionsBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 3,
         "writable": true,
@@ -2274,7 +2274,7 @@
       "2": {
         "define": "UPDATE_STATE",
         "name": "UpdateState",
-        "type": "UpdateStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 8,
         "writable": false,
@@ -2480,7 +2480,7 @@
       "0": {
         "define": "HOUR_FORMAT",
         "name": "HourFormat",
-        "type": "HourFormatEnum",
+        "type": "enum8",
         "server": true,
         "writable": true,
         "optional": false
@@ -2488,7 +2488,7 @@
       "1": {
         "define": "ACTIVE_CALENDAR_TYPE",
         "name": "ActiveCalendarType",
-        "type": "CalendarTypeEnum",
+        "type": "enum8",
         "server": true,
         "writable": true,
         "optional": false,
@@ -2529,7 +2529,7 @@
       "0": {
         "define": "TEMPERATURE_UNIT",
         "name": "TemperatureUnit",
-        "type": "TempUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": true,
@@ -2607,7 +2607,7 @@
       "0": {
         "define": "POWER_SOURCE_STATUS",
         "name": "Status",
-        "type": "PowerSourceStatusEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -2658,7 +2658,7 @@
       "5": {
         "define": "POWER_SOURCE_WIRED_CURRENT_TYPE",
         "name": "WiredCurrentType",
-        "type": "WiredCurrentTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -2777,7 +2777,7 @@
       "14": {
         "define": "POWER_SOURCE_BAT_CHARGE_LEVEL",
         "name": "BatChargeLevel",
-        "type": "BatChargeLevelEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -2804,7 +2804,7 @@
       "16": {
         "define": "POWER_SOURCE_BAT_REPLACEABILITY",
         "name": "BatReplaceability",
-        "type": "BatReplaceabilityEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -2857,7 +2857,7 @@
       "20": {
         "define": "POWER_SOURCE_BAT_COMMON_DESIGNATION",
         "name": "BatCommonDesignation",
-        "type": "BatCommonDesignationEnum",
+        "type": "enum16",
         "server": true,
         "max": 80,
         "writable": false,
@@ -2897,7 +2897,7 @@
       "23": {
         "define": "POWER_SOURCE_BAT_APPROVED_CHEMISTRY",
         "name": "BatApprovedChemistry",
-        "type": "BatApprovedChemistryEnum",
+        "type": "enum16",
         "server": true,
         "max": 32,
         "writable": false,
@@ -2944,7 +2944,7 @@
       "26": {
         "define": "POWER_SOURCE_BAT_CHARGE_STATE",
         "name": "BatChargeState",
-        "type": "BatChargeStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -3180,7 +3180,7 @@
       "2": {
         "define": "REGULATORY_CONFIG",
         "name": "RegulatoryConfig",
-        "type": "RegulatoryLocationTypeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 2,
@@ -3191,7 +3191,7 @@
       "3": {
         "define": "LOCATION_CAPABILITY",
         "name": "LocationCapability",
-        "type": "RegulatoryLocationTypeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 2,
@@ -3333,7 +3333,7 @@
       "11": {
         "define": "NETWORK_RECOVERY_REASON",
         "name": "NetworkRecoveryReason",
-        "type": "NetworkRecoveryReasonEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 2,
@@ -3569,7 +3569,7 @@
       "5": {
         "define": "LAST_NETWORKING_STATUS",
         "name": "LastNetworkingStatus",
-        "type": "NetworkCommissioningStatusEnum",
+        "type": "enum8",
         "server": true,
         "max": 12,
         "writable": false,
@@ -3607,7 +3607,7 @@
       "9": {
         "define": "SUPPORTED_THREAD_FEATURES",
         "name": "SupportedThreadFeatures",
-        "type": "ThreadCapabilitiesBitmap",
+        "type": "bitmap16",
         "server": true,
         "max": 31,
         "writable": false,
@@ -3963,7 +3963,7 @@
       "4": {
         "define": "BOOT_REASONS",
         "name": "BootReason",
-        "type": "BootReasonEnum",
+        "type": "enum8",
         "server": true,
         "max": 6,
         "writable": false,
@@ -4383,7 +4383,7 @@
       "1": {
         "define": "ROUTING_ROLE",
         "name": "RoutingRole",
-        "type": "RoutingRoleEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 6,
@@ -5289,7 +5289,7 @@
       "1": {
         "define": "SECURITY_TYPE",
         "name": "SecurityType",
-        "type": "SecurityTypeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 5,
@@ -5299,7 +5299,7 @@
       "2": {
         "define": "WIFI_VERSION",
         "name": "WiFiVersion",
-        "type": "WiFiVersionEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 6,
@@ -5534,7 +5534,7 @@
       "0": {
         "define": "PHY_RATE",
         "name": "PHYRate",
-        "type": "PHYRateEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 9,
@@ -5714,7 +5714,7 @@
       "1": {
         "define": "GRANULARITY",
         "name": "Granularity",
-        "type": "GranularityEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -5724,7 +5724,7 @@
       "2": {
         "define": "TIME_SOURCE",
         "name": "TimeSource",
-        "type": "TimeSourceEnum",
+        "type": "enum8",
         "server": true,
         "max": 16,
         "writable": false,
@@ -5802,7 +5802,7 @@
       "8": {
         "define": "TIME_ZONE_DATABASE",
         "name": "TimeZoneDatabase",
-        "type": "TimeZoneDatabaseEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -6587,7 +6587,8 @@
         "server": true,
         "max": 254,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetCurrentPosition"
       },
       "2": {
         "define": "MULTI_PRESS_MAX",
@@ -6763,7 +6764,7 @@
       "0": {
         "define": "WINDOW_STATUS",
         "name": "WindowStatus",
-        "type": "CommissioningWindowStatusEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -7325,7 +7326,8 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetStateValue"
       }
     },
     "events": {
@@ -7482,7 +7484,7 @@
       "6": {
         "define": "USER_ACTIVE_MODE_TRIGGER_HINT",
         "name": "UserActiveModeTriggerHint",
-        "type": "UserActiveModeTriggerBitmap",
+        "type": "bitmap32",
         "server": true,
         "max": 131071,
         "writable": false,
@@ -7508,7 +7510,7 @@
       "8": {
         "define": "OPERATING_MODE",
         "name": "OperatingMode",
-        "type": "OperatingModeEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -7644,7 +7646,7 @@
       "1": {
         "define": "SELECTED_DRYNESS_LEVEL",
         "name": "SelectedDrynessLevel",
-        "type": "DrynessLevelEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 3,
@@ -7828,7 +7830,7 @@
       "2": {
         "define": "NUMBER_OF_RINSES",
         "name": "NumberOfRinses",
-        "type": "NumberOfRinsesEnum",
+        "type": "enum8",
         "server": true,
         "writable": true,
         "optional": true,
@@ -8079,7 +8081,7 @@
       "0": {
         "define": "MASK",
         "name": "Mask",
-        "type": "AlarmBitmap",
+        "type": "bitmap32",
         "server": true,
         "max": 1,
         "writable": false,
@@ -8088,7 +8090,7 @@
       "2": {
         "define": "STATE",
         "name": "State",
-        "type": "AlarmBitmap",
+        "type": "bitmap32",
         "server": true,
         "max": 1,
         "writable": false,
@@ -8097,7 +8099,7 @@
       "3": {
         "define": "SUPPORTED",
         "name": "Supported",
-        "type": "AlarmBitmap",
+        "type": "bitmap32",
         "server": true,
         "max": 1,
         "writable": false,
@@ -8186,13 +8188,14 @@
       "0": {
         "define": "AIR_QUALITY",
         "name": "AirQuality",
-        "type": "AirQualityEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 6,
         "writable": false,
         "optional": false,
-        "default": "0"
+        "default": "0",
+        "chip_setter": "SetAirQuality"
       }
     }
   },
@@ -8227,7 +8230,7 @@
       "0": {
         "define": "EXPRESSED_STATE",
         "name": "ExpressedState",
-        "type": "ExpressedStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -8236,7 +8239,7 @@
       "1": {
         "define": "SMOKE_STATE",
         "name": "SmokeState",
-        "type": "AlarmStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -8245,12 +8248,13 @@
           "mandatory": {
             "feature": "SMOKE"
           }
-        }
+        },
+        "chip_setter": "SetSmokeState"
       },
       "2": {
         "define": "CO_STATE",
         "name": "COState",
-        "type": "AlarmStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -8259,21 +8263,23 @@
           "mandatory": {
             "feature": "CO"
           }
-        }
+        },
+        "chip_setter": "SetCOState"
       },
       "3": {
         "define": "BATTERY_ALERT",
         "name": "BatteryAlert",
-        "type": "AlarmStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetBatteryAlert"
       },
       "4": {
         "define": "DEVICE_MUTED",
         "name": "DeviceMuted",
-        "type": "MuteStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -8288,7 +8294,8 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetTestInProgress"
       },
       "6": {
         "define": "HARDWARE_FAULTALERT",
@@ -8296,21 +8303,23 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetHardwareFaultAlert"
       },
       "7": {
         "define": "END_OF_SERVICEALERT",
         "name": "EndOfServiceAlert",
-        "type": "EndOfServiceEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetEndOfServiceAlert"
       },
       "8": {
         "define": "INTERCONNECT_SMOKE_ALARM",
         "name": "InterconnectSmokeAlarm",
-        "type": "AlarmStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -8322,7 +8331,7 @@
       "9": {
         "define": "INTERCONNECT_CO_ALARM",
         "name": "InterconnectCOAlarm",
-        "type": "AlarmStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -8334,7 +8343,7 @@
       "10": {
         "define": "CONTAMINATION_STATE",
         "name": "ContaminationState",
-        "type": "ContaminationStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -8348,7 +8357,7 @@
       "11": {
         "define": "SENSITIVITY_LEVEL",
         "name": "SmokeSensitivityLevel",
-        "type": "SensitivityEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": true,
@@ -8550,7 +8559,9 @@
         "priority": "info",
         "fields": []
       }
-    }
+    },
+    "chip_fqn": "chip::app::Clusters::SmokeCoAlarmCluster",
+    "chip_include": "#include <app/clusters/smoke-co-alarm-server/SmokeCoAlarmCluster.h>"
   },
   "94": {
     "name": "Microwave Oven Mode",
@@ -8849,7 +8860,7 @@
       "4": {
         "define": "OPERATIONAL_STATE",
         "name": "OperationalState",
-        "type": "OperationalStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -9091,7 +9102,29 @@
           {
             "id": 0,
             "name": "ErrorState",
-            "type": "errorstatestruct"
+            "type": "struct",
+            "struct": [
+              {
+                "id": 0,
+                "name": "ErrorStateID",
+                "type": "enum8",
+                "default": "0"
+              },
+              {
+                "id": 1,
+                "name": "ErrorStateLabel",
+                "type": "char_string",
+                "optional": true,
+                "length": 64
+              },
+              {
+                "id": 2,
+                "name": "ErrorStateDetails",
+                "type": "char_string",
+                "optional": true,
+                "length": 64
+              }
+            ]
           }
         ]
       },
@@ -9895,12 +9928,13 @@
           "mandatory": {
             "feature": "CON"
           }
-        }
+        },
+        "chip_setter": "UpdateCondition"
       },
       "1": {
         "define": "DEGRADATION_DIRECTION",
         "name": "DegradationDirection",
-        "type": "DegradationDirectionEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -9914,11 +9948,12 @@
       "2": {
         "define": "CHANGE_INDICATION",
         "name": "ChangeIndication",
-        "type": "ChangeIndicationEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "UpdateChangeIndication"
       },
       "3": {
         "define": "IN_PLACE_INDICATOR",
@@ -9964,7 +9999,9 @@
           "optional": true
         }
       }
-    }
+    },
+    "chip_fqn": "chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster",
+    "chip_include": "#include <app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h>"
   },
   "114": {
     "name": "Activated Carbon Filter Monitoring",
@@ -10004,12 +10041,13 @@
           "mandatory": {
             "feature": "CON"
           }
-        }
+        },
+        "chip_setter": "UpdateCondition"
       },
       "1": {
         "define": "DEGRADATION_DIRECTION",
         "name": "DegradationDirection",
-        "type": "DegradationDirectionEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -10023,11 +10061,12 @@
       "2": {
         "define": "CHANGE_INDICATION",
         "name": "ChangeIndication",
-        "type": "ChangeIndicationEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "UpdateChangeIndication"
       },
       "3": {
         "define": "IN_PLACE_INDICATOR",
@@ -10073,7 +10112,9 @@
           "optional": true
         }
       }
-    }
+    },
+    "chip_fqn": "chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster",
+    "chip_include": "#include <app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h>"
   },
   "128": {
     "name": "Boolean State Configuration",
@@ -10187,7 +10228,7 @@
       "3": {
         "define": "ALARMS_ACTIVE",
         "name": "AlarmsActive",
-        "type": "AlarmModeBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -10208,7 +10249,7 @@
       "4": {
         "define": "ALARMS_SUPPRESSED",
         "name": "AlarmsSuppressed",
-        "type": "AlarmModeBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -10222,7 +10263,7 @@
       "5": {
         "define": "ALARMS_ENABLED",
         "name": "AlarmsEnabled",
-        "type": "AlarmModeBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -10243,7 +10284,7 @@
       "6": {
         "define": "ALARMS_SUPPORTED",
         "name": "AlarmsSupported",
-        "type": "AlarmModeBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -10264,7 +10305,7 @@
       "7": {
         "define": "SENSOR_FAULT",
         "name": "SensorFault",
-        "type": "SensorFaultBitmap",
+        "type": "bitmap16",
         "server": true,
         "max": 1,
         "writable": false,
@@ -10454,16 +10495,17 @@
       "4": {
         "define": "CURRENT_STATE",
         "name": "CurrentState",
-        "type": "ValveStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "UpdateCurrentState"
       },
       "5": {
         "define": "TARGET_STATE",
         "name": "TargetState",
-        "type": "ValveStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -10481,7 +10523,8 @@
           "mandatory": {
             "feature": "LVL"
           }
-        }
+        },
+        "chip_setter": "UpdateCurrentLevel"
       },
       "7": {
         "define": "TARGET_LEVEL",
@@ -10516,7 +10559,7 @@
       "9": {
         "define": "VALVE_FAULT",
         "name": "ValveFault",
-        "type": "ValveFaultBitmap",
+        "type": "bitmap16",
         "server": true,
         "max": 63,
         "writable": false,
@@ -10621,7 +10664,9 @@
           "optional": true
         }
       }
-    }
+    },
+    "chip_fqn": "chip::app::Clusters::ValveConfigurationAndControlCluster",
+    "chip_include": "#include <app/clusters/valve-configuration-and-control-server/ValveConfigurationAndControlCluster.h>"
   },
   "144": {
     "name": "Electrical Power Measurement",
@@ -10681,7 +10726,7 @@
       "0": {
         "define": "POWER_MODE",
         "name": "PowerMode",
-        "type": "PowerModeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 2,
@@ -11487,7 +11532,7 @@
       "0": {
         "define": "HEATER_TYPES",
         "name": "HeaterTypes",
-        "type": "WaterHeaterHeatSourceBitmap",
+        "type": "bitmap8",
         "server": true,
         "min": 0,
         "max": 31,
@@ -11501,7 +11546,7 @@
       "1": {
         "define": "HEAT_DEMAND",
         "name": "HeatDemand",
-        "type": "WaterHeaterHeatSourceBitmap",
+        "type": "bitmap8",
         "server": true,
         "min": 0,
         "max": 31,
@@ -11558,7 +11603,7 @@
       "5": {
         "define": "BOOST_STATE",
         "name": "BoostState",
-        "type": "BoostStateEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 1,
@@ -11713,7 +11758,7 @@
       "0": {
         "define": "TARIFF_UNIT",
         "name": "TariffUnit",
-        "type": "TariffUnitEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 1,
@@ -12019,7 +12064,7 @@
       "0": {
         "define": "ESA_TYPE",
         "name": "ESAType",
-        "type": "ESATypeEnum",
+        "type": "enum8",
         "server": true,
         "writable": false,
         "optional": false
@@ -12035,7 +12080,7 @@
       "2": {
         "define": "ESA_STATE",
         "name": "ESAState",
-        "type": "ESAStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -12097,7 +12142,7 @@
       "7": {
         "define": "OPT_OUT_STATE",
         "name": "OptOutState",
-        "type": "OptOutStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -12620,7 +12665,7 @@
       "0": {
         "define": "STATE",
         "name": "State",
-        "type": "StateEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 6,
@@ -12633,7 +12678,7 @@
       "1": {
         "define": "SUPPLY_STATE",
         "name": "SupplyState",
-        "type": "SupplyStateEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 5,
@@ -12646,7 +12691,7 @@
       "2": {
         "define": "FAULT_STATE",
         "name": "FaultState",
-        "type": "FaultStateEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 255,
@@ -13946,7 +13991,7 @@
       "0": {
         "define": "LOCK_STATE",
         "name": "LockState",
-        "type": "DlLockState",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -13955,7 +14000,7 @@
       "1": {
         "define": "LOCK_TYPE",
         "name": "LockType",
-        "type": "DlLockType",
+        "type": "enum8",
         "server": true,
         "max": 11,
         "writable": false,
@@ -13972,7 +14017,7 @@
       "3": {
         "define": "DOOR_STATE",
         "name": "DoorState",
-        "type": "DoorStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 5,
         "writable": false,
@@ -14158,7 +14203,7 @@
       "27": {
         "define": "CREDENTIAL_RULES_SUPPORT",
         "name": "CredentialRulesSupport",
-        "type": "DlCredentialRuleMask",
+        "type": "bitmap8",
         "server": true,
         "max": 7,
         "writable": false,
@@ -14231,7 +14276,7 @@
       "37": {
         "define": "OPERATING_MODE",
         "name": "OperatingMode",
-        "type": "OperatingModeEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": true,
@@ -14240,7 +14285,7 @@
       "38": {
         "define": "SUPPORTED_OPERATING_MODES",
         "name": "SupportedOperatingModes",
-        "type": "DlSupportedOperatingModes",
+        "type": "bitmap16",
         "server": true,
         "max": 31,
         "writable": false,
@@ -14249,7 +14294,7 @@
       "39": {
         "define": "DEFAULT_CONFIGURATION_REGISTER",
         "name": "DefaultConfigurationRegister",
-        "type": "DlDefaultConfigurationRegister",
+        "type": "bitmap16",
         "server": true,
         "max": 231,
         "writable": false,
@@ -14310,7 +14355,7 @@
       "44": {
         "define": "LOCAL_PROGRAMMING_FEATURES",
         "name": "LocalProgrammingFeatures",
-        "type": "DlLocalProgrammingFeatures",
+        "type": "bitmap8",
         "server": true,
         "max": 15,
         "writable": true,
@@ -15589,7 +15634,7 @@
       "0": {
         "define": "WC_TYPE",
         "name": "Type",
-        "type": "Type",
+        "type": "enum8",
         "server": true,
         "writable": false,
         "optional": false,
@@ -15750,7 +15795,7 @@
       "7": {
         "define": "WC_CONFIG_STATUS",
         "name": "ConfigStatus",
-        "type": "ConfigStatus",
+        "type": "bitmap8",
         "server": true,
         "max": 127,
         "writable": false,
@@ -15800,7 +15845,7 @@
       "10": {
         "define": "WC_OPERATIONAL_STATUS",
         "name": "OperationalStatus",
-        "type": "OperationalStatus",
+        "type": "bitmap8",
         "server": true,
         "max": 63,
         "writable": false,
@@ -15850,7 +15895,7 @@
       "13": {
         "define": "WC_END_PRODUCT_TYPE",
         "name": "EndProductType",
-        "type": "EndProductType",
+        "type": "enum8",
         "server": true,
         "writable": false,
         "optional": false,
@@ -16029,7 +16074,7 @@
       "23": {
         "define": "WC_MODE",
         "name": "Mode",
-        "type": "Mode",
+        "type": "bitmap8",
         "server": true,
         "max": 15,
         "writable": true,
@@ -16039,7 +16084,7 @@
       "26": {
         "define": "WC_SAFETY_STATUS",
         "name": "SafetyStatus",
-        "type": "SafetyStatus",
+        "type": "bitmap16",
         "server": true,
         "max": 4095,
         "writable": false,
@@ -16319,7 +16364,7 @@
       "1": {
         "define": "MAIN_STATE",
         "name": "MainState",
-        "type": "MainStateEnum",
+        "type": "enum8",
         "server": true,
         "max": 7,
         "writable": false,
@@ -16352,7 +16397,7 @@
       "5": {
         "define": "LATCH_CONTROL_MODES",
         "name": "LatchControlModes",
-        "type": "LatchControlModesBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -16695,7 +16740,7 @@
       "4": {
         "define": "UNIT",
         "name": "Unit",
-        "type": "ClosureUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -16735,7 +16780,7 @@
       "7": {
         "define": "TRANSLATION_DIRECTION",
         "name": "TranslationDirection",
-        "type": "TranslationDirectionEnum",
+        "type": "enum8",
         "server": true,
         "max": 11,
         "writable": false,
@@ -16749,7 +16794,7 @@
       "8": {
         "define": "ROTATION_AXIS",
         "name": "RotationAxis",
-        "type": "RotationAxisEnum",
+        "type": "enum8",
         "server": true,
         "max": 10,
         "writable": false,
@@ -16763,7 +16808,7 @@
       "9": {
         "define": "OVERFLOW",
         "name": "Overflow",
-        "type": "OverflowEnum",
+        "type": "enum8",
         "server": true,
         "max": 10,
         "writable": false,
@@ -16777,7 +16822,7 @@
       "10": {
         "define": "MODULATION_TYPE",
         "name": "ModulationType",
-        "type": "ModulationTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -16791,7 +16836,7 @@
       "11": {
         "define": "LATCH_CONTROL_MODES",
         "name": "LatchControlModes",
-        "type": "LatchControlModesBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -17432,7 +17477,7 @@
       "16": {
         "define": "PUMP_STATUS",
         "name": "PumpStatus",
-        "type": "PumpStatusBitmap",
+        "type": "bitmap16",
         "server": true,
         "min": 0,
         "max": 511,
@@ -17446,7 +17491,7 @@
       "17": {
         "define": "EFFECTIVE_OPERATION_MODE",
         "name": "EffectiveOperationMode",
-        "type": "OperationModeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 3,
@@ -17456,7 +17501,7 @@
       "18": {
         "define": "EFFECTIVE_CONTROL_MODE",
         "name": "EffectiveControlMode",
-        "type": "ControlModeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 7,
@@ -17520,7 +17565,7 @@
       "32": {
         "define": "OPERATION_MODE",
         "name": "OperationMode",
-        "type": "OperationModeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 3,
@@ -17531,7 +17576,7 @@
       "33": {
         "define": "CONTROL_MODE",
         "name": "ControlMode",
-        "type": "ControlModeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 7,
@@ -17831,7 +17876,7 @@
       "2": {
         "define": "THERMOSTAT_OCCUPANCY",
         "name": "Occupancy",
-        "type": "OccupancyBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -17929,7 +17974,7 @@
       "9": {
         "define": "HVAC_SYSTEM_TYPE_CONFIGURATION",
         "name": "HVACSystemTypeConfiguration",
-        "type": "HVACSystemTypeBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 63,
         "writable": true,
@@ -18108,7 +18153,7 @@
       "26": {
         "define": "REMOTE_SENSING",
         "name": "RemoteSensing",
-        "type": "RemoteSensingBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 7,
         "writable": true,
@@ -18121,7 +18166,7 @@
       "27": {
         "define": "CONTROL_SEQUENCE_OF_OPERATION",
         "name": "ControlSequenceOfOperation",
-        "type": "ControlSequenceOfOperationEnum",
+        "type": "enum8",
         "server": true,
         "max": 5,
         "writable": true,
@@ -18130,7 +18175,7 @@
       "28": {
         "define": "SYSTEM_MODE",
         "name": "SystemMode",
-        "type": "SystemModeEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": true,
@@ -18139,7 +18184,7 @@
       "30": {
         "define": "THERMOSTAT_RUNNING_MODE",
         "name": "ThermostatRunningMode",
-        "type": "ThermostatRunningModeEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -18170,7 +18215,7 @@
       "32": {
         "define": "START_OF_WEEK",
         "name": "StartOfWeek",
-        "type": "StartOfWeekEnum",
+        "type": "enum8",
         "server": true,
         "max": 6,
         "writable": false,
@@ -18212,7 +18257,7 @@
       "35": {
         "define": "TEMPERATURE_SETPOINT_HOLD",
         "name": "TemperatureSetpointHold",
-        "type": "TemperatureSetpointHoldEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": true,
@@ -18237,7 +18282,7 @@
       "37": {
         "define": "THERMOSTAT_PROGRAMMING_OPERATION_MODE",
         "name": "ThermostatProgrammingOperationMode",
-        "type": "ProgrammingOperationModeBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 7,
         "writable": true,
@@ -18250,7 +18295,7 @@
       "41": {
         "define": "THERMOSTAT_RUNNING_STATE",
         "name": "ThermostatRunningState",
-        "type": "RelayStateBitmap",
+        "type": "bitmap16",
         "server": true,
         "max": 127,
         "writable": false,
@@ -18262,7 +18307,7 @@
       "48": {
         "define": "SETPOINT_CHANGE_SOURCE",
         "name": "SetpointChangeSource",
-        "type": "SetpointChangeSourceEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -18408,7 +18453,7 @@
       "64": {
         "define": "AC_TYPE",
         "name": "ACType",
-        "type": "ACTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": true,
@@ -18433,7 +18478,7 @@
       "66": {
         "define": "AC_REFRIGERANT_TYPE",
         "name": "ACRefrigerantType",
-        "type": "ACRefrigerantTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": true,
@@ -18446,7 +18491,7 @@
       "67": {
         "define": "AC_COMPRESSOR_TYPE",
         "name": "ACCompressorType",
-        "type": "ACCompressorTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": true,
@@ -18459,7 +18504,7 @@
       "68": {
         "define": "AC_ERROR_CODE",
         "name": "ACErrorCode",
-        "type": "ACErrorCodeBitmap",
+        "type": "bitmap32",
         "server": true,
         "writable": true,
         "optional": true,
@@ -18471,7 +18516,7 @@
       "69": {
         "define": "AC_LOUVER_POSITION",
         "name": "ACLouverPosition",
-        "type": "ACLouverPositionEnum",
+        "type": "enum8",
         "server": true,
         "max": 5,
         "writable": true,
@@ -18496,7 +18541,7 @@
       "71": {
         "define": "AC_CAPACITY_FORMAT",
         "name": "ACCapacityformat",
-        "type": "ACCapacityFormatEnum",
+        "type": "enum8",
         "server": true,
         "max": 0,
         "writable": true,
@@ -18716,7 +18761,7 @@
       "86": {
         "define": "THERMOSTAT_SUGGESTION_NOT_FOLLOWING_REASON",
         "name": "ThermostatSuggestionNotFollowingReason",
-        "type": "ThermostatSuggestionNotFollowingReasonBitmap",
+        "type": "bitmap16",
         "server": true,
         "max": 255,
         "writable": false,
@@ -19039,7 +19084,7 @@
     "attributes": {
       "0": {
         "define": "FAN_MODE",
-        "type": "FanModeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 6,
@@ -19049,7 +19094,7 @@
       },
       "1": {
         "define": "FAN_MODE_SEQUENCE",
-        "type": "FanModeSequenceEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 5,
@@ -19071,7 +19116,8 @@
         "server": true,
         "max": 100,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetPercentCurrent"
       },
       "4": {
         "define": "SPEED_MAX",
@@ -19112,11 +19158,12 @@
           "mandatory": {
             "feature": "SPD"
           }
-        }
+        },
+        "chip_setter": "SetSpeedCurrent"
       },
       "7": {
         "define": "ROCK_SUPPORT",
-        "type": "RockBitmap",
+        "type": "bitmap8",
         "server": true,
         "min": 0,
         "max": 7,
@@ -19131,7 +19178,7 @@
       },
       "8": {
         "define": "ROCK_SETTING",
-        "type": "RockBitmap",
+        "type": "bitmap8",
         "server": true,
         "min": 0,
         "max": 7,
@@ -19146,7 +19193,7 @@
       },
       "9": {
         "define": "WIND_SUPPORT",
-        "type": "WindBitmap",
+        "type": "bitmap8",
         "server": true,
         "min": 0,
         "max": 3,
@@ -19161,7 +19208,7 @@
       },
       "10": {
         "define": "WIND_SETTING",
-        "type": "WindBitmap",
+        "type": "bitmap8",
         "server": true,
         "min": 0,
         "max": 3,
@@ -19176,7 +19223,7 @@
       },
       "11": {
         "define": "AIRFLOW_DIRECTION",
-        "type": "AirflowDirectionEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 1,
@@ -19236,7 +19283,7 @@
       "0": {
         "define": "TEMPERATURE_DISPLAY_MODE",
         "name": "TemperatureDisplayMode",
-        "type": "TemperatureDisplayModeEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": true,
@@ -19245,7 +19292,7 @@
       "1": {
         "define": "KEYPAD_LOCKOUT",
         "name": "KeypadLockout",
-        "type": "KeypadLockoutEnum",
+        "type": "enum8",
         "server": true,
         "max": 5,
         "writable": true,
@@ -19254,7 +19301,7 @@
       "2": {
         "define": "SCHEDULE_PROGRAMMING_VISIBILITY",
         "name": "ScheduleProgrammingVisibility",
-        "type": "ScheduleProgrammingVisibilityEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": true,
@@ -19398,7 +19445,7 @@
       "5": {
         "define": "COLOR_CONTROL_DRIFT_COMPENSATION",
         "name": "DriftCompensation",
-        "type": "DriftCompensationEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -19435,7 +19482,7 @@
       "8": {
         "define": "COLOR_CONTROL_COLOR_MODE",
         "name": "ColorMode",
-        "type": "ColorModeEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -19444,7 +19491,7 @@
       "15": {
         "define": "COLOR_CONTROL_OPTIONS",
         "name": "Options",
-        "type": "OptionsBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 1,
         "writable": true,
@@ -20102,7 +20149,7 @@
       "16385": {
         "define": "COLOR_CONTROL_ENHANCED_COLOR_MODE",
         "name": "EnhancedColorMode",
-        "type": "EnhancedColorModeEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -20177,7 +20224,7 @@
       "16394": {
         "define": "COLOR_CONTROL_COLOR_CAPABILITIES",
         "name": "ColorCapabilities",
-        "type": "ColorCapabilitiesBitmap",
+        "type": "bitmap16",
         "server": true,
         "max": 31,
         "writable": false,
@@ -21247,7 +21294,8 @@
         "max": 0,
         "writable": false,
         "optional": false,
-        "default": "0x0000"
+        "default": "0x0000",
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "ILLUM_MIN_MEASURED_VALUE",
@@ -21283,7 +21331,7 @@
       "4": {
         "define": "ILLUM_LIGHT_SENSOR_TYPE",
         "name": "LightSensorType",
-        "type": "LightSensorTypeEnum",
+        "type": "enum8",
         "server": true,
         "min": 0,
         "max": 1,
@@ -21306,7 +21354,8 @@
         "server": true,
         "min": -27315,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "TEMP_MIN_MEASURED_VALUE",
@@ -21361,7 +21410,8 @@
         "type": "int16s",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "PRESSURE_MIN_MEASURED_VALUE",
@@ -21407,7 +21457,8 @@
           "mandatory": {
             "feature": "EXT"
           }
-        }
+        },
+        "chip_setter": "SetScaledValue"
       },
       "17": {
         "define": "PRESSURE_MIN_SCALED_VALUE",
@@ -21482,7 +21533,8 @@
         "type": "int16u",
         "server": true,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "FLOW_MIN_MEASURED_VALUE",
@@ -21529,7 +21581,8 @@
         "server": true,
         "max": 10000,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetMeasuredValue"
       },
       "1": {
         "define": "RELATIVE_HUMIDITY_MIN_MEASURED_VALUE",
@@ -21712,16 +21765,17 @@
       "0": {
         "define": "OCCUPANCY",
         "name": "Occupancy",
-        "type": "OccupancyBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 1,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "chip_setter": "SetOccupancy"
       },
       "1": {
         "define": "OCCUPANCY_SENSOR_TYPE",
         "name": "OccupancySensorType",
-        "type": "OccupancySensorTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -21730,7 +21784,7 @@
       "2": {
         "define": "OCCUPANCY_SENSOR_TYPE_BITMAP",
         "name": "OccupancySensorTypeBitmap",
-        "type": "OccupancySensorTypeBitmap",
+        "type": "bitmap8",
         "server": true,
         "max": 7,
         "writable": false,
@@ -22457,7 +22511,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -22471,7 +22525,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -22480,7 +22534,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -22668,7 +22722,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -22682,7 +22736,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -22691,7 +22745,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -22879,7 +22933,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -22893,7 +22947,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -22902,7 +22956,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -23090,7 +23144,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -23104,7 +23158,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -23113,7 +23167,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -23301,7 +23355,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -23315,7 +23369,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -23324,7 +23378,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -23512,7 +23566,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -23526,7 +23580,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -23535,7 +23589,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -23723,7 +23777,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -23737,7 +23791,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -23746,7 +23800,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -23934,7 +23988,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -23948,7 +24002,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -23957,7 +24011,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -24145,7 +24199,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -24159,7 +24213,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -24168,7 +24222,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -24357,7 +24411,7 @@
       "8": {
         "define": "MEASUREMENT_UNIT",
         "name": "MeasurementUnit",
-        "type": "MeasurementUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 9,
         "writable": false,
@@ -24371,7 +24425,7 @@
       "9": {
         "define": "MEASUREMENT_MEDIUM",
         "name": "MeasurementMedium",
-        "type": "MeasurementMediumEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -24380,7 +24434,7 @@
       "10": {
         "define": "LEVEL_VALUE",
         "name": "LevelValue",
-        "type": "LevelValueEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -24802,7 +24856,7 @@
       "5": {
         "define": "APPLICATION_STATUS",
         "name": "Status",
-        "type": "ApplicationStatusEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": false,
@@ -25107,7 +25161,7 @@
       "8": {
         "define": "SET_VOLUME_UNMUTE_POLICY",
         "name": "SetVolumeUnmutePolicy",
-        "type": "UnmutePolicyEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": true,
@@ -25116,7 +25170,7 @@
       "9": {
         "define": "INCREASE_VOLUME_UNMUTE_POLICY",
         "name": "IncreaseVolumeUnmutePolicy",
-        "type": "UnmutePolicyEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": true,
@@ -25125,7 +25179,7 @@
       "10": {
         "define": "INCREASE_VOLUME_UNMUTE_VOLUME",
         "name": "IncreaseVolumeUnmuteVolume",
-        "type": "UnmuteVolumeEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": true,
@@ -25134,7 +25188,7 @@
       "11": {
         "define": "DECREASE_VOLUME_UNMUTE_POLICY",
         "name": "DecreaseVolumeUnmutePolicy",
-        "type": "UnmutePolicyEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": true,
@@ -26007,7 +26061,7 @@
       "9": {
         "define": "TWO_WAY_TALK_SUPPORT",
         "name": "TwoWayTalkSupport",
-        "type": "TwoWayTalkSupportTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -26161,7 +26215,7 @@
       "22": {
         "define": "NIGHT_VISION",
         "name": "NightVision",
-        "type": "TriStateAutoEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": true,
@@ -26175,7 +26229,7 @@
       "23": {
         "define": "NIGHT_VISION_ILLUM",
         "name": "NightVisionIllum",
-        "type": "TriStateAutoEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": true,
@@ -26435,7 +26489,7 @@
       "40": {
         "define": "STATUS_LIGHT_BRIGHTNESS",
         "name": "StatusLightBrightness",
-        "type": "ThreeLevelAutoEnum",
+        "type": "enum8",
         "server": true,
         "max": 3,
         "writable": true,
@@ -27139,7 +27193,7 @@
       "9": {
         "define": "MOVEMENT_STATE",
         "name": "MovementState",
-        "type": "PhysicalMovementEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -28905,7 +28959,7 @@
       "1": {
         "define": "TARIFF_UNIT",
         "name": "TariffUnit",
-        "type": "TariffUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,
@@ -29047,7 +29101,7 @@
       "18": {
         "define": "DEFAULT_RANDOMIZATION_TYPE",
         "name": "DefaultRandomizationType",
-        "type": "DayEntryRandomizationTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 4,
         "writable": false,
@@ -29111,7 +29165,7 @@
       "0": {
         "define": "SUPPORTED_DEVICE_CATEGORIES",
         "name": "SupportedDeviceCategories",
-        "type": "SupportedDeviceCategoryBitmap",
+        "type": "bitmap32",
         "server": true,
         "min": 0,
         "max": 1,
@@ -29468,7 +29522,7 @@
       "0": {
         "define": "METER_TYPE",
         "name": "MeterType",
-        "type": "MeterTypeEnum",
+        "type": "enum8",
         "server": true,
         "max": 2,
         "writable": false,
@@ -29539,7 +29593,7 @@
       "2": {
         "define": "MEASUREMENT_TYPE",
         "name": "TariffUnit",
-        "type": "TariffUnitEnum",
+        "type": "enum8",
         "server": true,
         "max": 1,
         "writable": false,

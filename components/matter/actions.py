@@ -114,6 +114,12 @@ async def matter_set_attribute_to_code(
     cg.add(var.set_endpoint_id(_resolve_endpoint_id(config[CONF_ENDPOINT])))
     cg.add(var.set_cluster_id(cluster.id))
     cg.add(var.set_attribute_id(attribute.id))
+    if attribute.chip_setter is not None:
+        cg.add_global(cg.RawStatement(cluster.chip_include), prepend=True)
+        setter_expr = cg.RawExpression(
+            f"esphome::matter::cluster_attribute_setter<&{cluster.chip_fqn}::{attribute.chip_setter}>"
+        )
+        cg.add(var.set_setter(setter_expr))
     value = await cg.templatable(config[CONF_VALUE], args, value_type)
     cg.add(var.set_value(value))
     return var

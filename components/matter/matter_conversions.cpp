@@ -24,71 +24,6 @@ esp_matter_attr_val_t nullable_int64_scaled(float value, float multiplier) {
 
 }  // namespace
 
-bool convert_attribute_value(const esp_matter_attr_val_t &value, bool &out) {
-  if (value.get_base_type() != ESP_MATTER_VAL_TYPE_BOOLEAN)
-    return false;
-  out = value.val.b;
-  return true;
-}
-
-bool convert_attribute_value(const esp_matter_attr_val_t &value, float &out) {
-  if (value.get_base_type() != ESP_MATTER_VAL_TYPE_FLOAT)
-    return false;
-  out = value.val.f;
-  return true;
-}
-
-bool convert_attribute_value(const esp_matter_attr_val_t &value, int64_t &out) {
-  switch (value.get_base_type()) {
-    case ESP_MATTER_VAL_TYPE_INT8:
-      out = value.val.i8;
-      return true;
-    case ESP_MATTER_VAL_TYPE_INT16:
-      out = value.val.i16;
-      return true;
-    case ESP_MATTER_VAL_TYPE_INT32:
-      out = value.val.i32;
-      return true;
-    case ESP_MATTER_VAL_TYPE_INT64:
-      out = value.val.i64;
-      return true;
-    default:
-      return false;
-  }
-}
-
-bool convert_attribute_value(const esp_matter_attr_val_t &value, uint64_t &out) {
-  switch (value.get_base_type()) {
-    case ESP_MATTER_VAL_TYPE_UINT8:
-    case ESP_MATTER_VAL_TYPE_ENUM8:
-    case ESP_MATTER_VAL_TYPE_BITMAP8:
-      out = value.val.u8;
-      return true;
-    case ESP_MATTER_VAL_TYPE_UINT16:
-    case ESP_MATTER_VAL_TYPE_ENUM16:
-    case ESP_MATTER_VAL_TYPE_BITMAP16:
-      out = value.val.u16;
-      return true;
-    case ESP_MATTER_VAL_TYPE_UINT32:
-    case ESP_MATTER_VAL_TYPE_BITMAP32:
-      out = value.val.u32;
-      return true;
-    case ESP_MATTER_VAL_TYPE_UINT64:
-      out = value.val.u64;
-      return true;
-    default:
-      return false;
-  }
-}
-
-bool convert_attribute_value(const esp_matter_attr_val_t &value, std::string &out) {
-  auto type = value.get_base_type();
-  if (type != ESP_MATTER_VAL_TYPE_CHAR_STRING && type != ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING)
-    return false;
-  out.assign(reinterpret_cast<const char *>(value.val.a.b), value.val.a.s);
-  return true;
-}
-
 esp_matter_attr_val_t ampere(float value) { return nullable_int64_scaled(value, 1000.0f); }
 
 esp_matter_attr_val_t boolean_state(bool value) { return esp_matter_bool(value); }
@@ -156,6 +91,42 @@ esp_matter_attr_val_t watts(float value) { return nullable_int64_scaled(value, 1
 
 namespace to_matter {
 
+bool attribute_value(const esp_matter_attr_val_t &value, esp_matter_val_type_t type, esp_matter_attr_val_t &out) {
+  out.type = type;
+  switch (out.get_storage_type()) {
+    case ESP_MATTER_VAL_TYPE_BOOLEAN:
+      return from_matter::attribute_value(value, out.val.b);
+    case ESP_MATTER_VAL_TYPE_FLOAT:
+      return from_matter::attribute_value(value, out.val.f);
+    case ESP_MATTER_VAL_TYPE_INT8:
+      return integer(value, out.val.i8);
+    case ESP_MATTER_VAL_TYPE_INT16:
+      return integer(value, out.val.i16);
+    case ESP_MATTER_VAL_TYPE_INT32:
+      return integer(value, out.val.i32);
+    case ESP_MATTER_VAL_TYPE_INT64:
+      return integer(value, out.val.i64);
+    case ESP_MATTER_VAL_TYPE_UINT8:
+      return integer(value, out.val.u8);
+    case ESP_MATTER_VAL_TYPE_UINT16:
+      return integer(value, out.val.u16);
+    case ESP_MATTER_VAL_TYPE_UINT32:
+      return integer(value, out.val.u32);
+    case ESP_MATTER_VAL_TYPE_UINT64:
+      return integer(value, out.val.u64);
+    case ESP_MATTER_VAL_TYPE_CHAR_STRING:
+    case ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING:
+      if (value.get_base_type() != ESP_MATTER_VAL_TYPE_CHAR_STRING &&
+          value.get_base_type() != ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING)
+        return false;
+      out.val.a = value.val.a;
+      out.val.a.max = out.get_base_type() == ESP_MATTER_VAL_TYPE_CHAR_STRING ? UINT8_MAX : UINT16_MAX;
+      return out.val.a.s < out.val.a.max;
+    default:
+      return false;
+  }
+}
+
 uint8_t brightness(float brightness) {
   auto level = static_cast<uint8_t>(std::lroundf(brightness * 254.0f));
   return level < 1 ? 1 : level;
@@ -216,6 +187,71 @@ uint16_t color_temperature(float color_temperature) {
 }  // namespace to_matter
 
 namespace from_matter {
+
+bool attribute_value(const esp_matter_attr_val_t &value, bool &out) {
+  if (value.get_base_type() != ESP_MATTER_VAL_TYPE_BOOLEAN)
+    return false;
+  out = value.val.b;
+  return true;
+}
+
+bool attribute_value(const esp_matter_attr_val_t &value, float &out) {
+  if (value.get_base_type() != ESP_MATTER_VAL_TYPE_FLOAT)
+    return false;
+  out = value.val.f;
+  return true;
+}
+
+bool attribute_value(const esp_matter_attr_val_t &value, int64_t &out) {
+  switch (value.get_base_type()) {
+    case ESP_MATTER_VAL_TYPE_INT8:
+      out = value.val.i8;
+      return true;
+    case ESP_MATTER_VAL_TYPE_INT16:
+      out = value.val.i16;
+      return true;
+    case ESP_MATTER_VAL_TYPE_INT32:
+      out = value.val.i32;
+      return true;
+    case ESP_MATTER_VAL_TYPE_INT64:
+      out = value.val.i64;
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool attribute_value(const esp_matter_attr_val_t &value, uint64_t &out) {
+  switch (value.get_base_type()) {
+    case ESP_MATTER_VAL_TYPE_UINT8:
+    case ESP_MATTER_VAL_TYPE_ENUM8:
+    case ESP_MATTER_VAL_TYPE_BITMAP8:
+      out = value.val.u8;
+      return true;
+    case ESP_MATTER_VAL_TYPE_UINT16:
+    case ESP_MATTER_VAL_TYPE_ENUM16:
+    case ESP_MATTER_VAL_TYPE_BITMAP16:
+      out = value.val.u16;
+      return true;
+    case ESP_MATTER_VAL_TYPE_UINT32:
+    case ESP_MATTER_VAL_TYPE_BITMAP32:
+      out = value.val.u32;
+      return true;
+    case ESP_MATTER_VAL_TYPE_UINT64:
+      out = value.val.u64;
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool attribute_value(const esp_matter_attr_val_t &value, std::string &out) {
+  auto type = value.get_base_type();
+  if (type != ESP_MATTER_VAL_TYPE_CHAR_STRING && type != ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING)
+    return false;
+  out.assign(reinterpret_cast<const char *>(value.val.a.b), value.val.a.s);
+  return true;
+}
 
 float brightness(uint8_t level) { return level / 254.0f; }
 
