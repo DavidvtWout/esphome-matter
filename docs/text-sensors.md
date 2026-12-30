@@ -29,7 +29,8 @@ To read the values remotely, the config needs the [api](https://esphome.io/compo
 # Pairing codes
 
 `qr_code` and `pairing_code` contain the same pairing code in two different formats. Having a value does not mean that
-the commissioning window is open; see [Persistence](commissioning.md#persistence).
+the commissioning window is open, because the code is [stored permanently](commissioning.md#persistence). To see if it's
+open, use the [commissioning window sensor](commissioning.md#commissioning-window).
 
 For other ways to get or set the pairing code, see [Commissioning](commissioning.md#pairing-code).
 
