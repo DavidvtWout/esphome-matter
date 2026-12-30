@@ -33,41 +33,27 @@ from .util import snake_case
 _LOGGER = logging.getLogger(__name__)
 
 
+# TODO: use automation.register_apply_action and remove the C++ classes of these actions
+#  when esphome-matter requires ESPHome >=2026.10.0
 @automation.register_action(
     "matter.factory_reset",
     MatterFactoryResetAction,
     cv.Schema({cv.GenerateID(): cv.use_id(MatterComponent)}),
     synchronous=True,
 )
-async def matter_factory_reset_to_code(config, action_id, template_arg, args):
-    var = cg.new_Pvariable(action_id, template_arg)
-    await cg.register_parented(var, config[CONF_ID])
-    return var
-
-
 @automation.register_action(
     "matter.open_commissioning_window",
     MatterOpenCommissioningWindowAction,
     cv.Schema({cv.GenerateID(): cv.use_id(MatterComponent)}),
     synchronous=True,
 )
-async def matter_open_commissioning_window_to_code(
-    config, action_id, template_arg, args
-):
-    var = cg.new_Pvariable(action_id, template_arg)
-    await cg.register_parented(var, config[CONF_ID])
-    return var
-
-
 @automation.register_action(
     "matter.close_commissioning_window",
     MatterCloseCommissioningWindowAction,
     cv.Schema({cv.GenerateID(): cv.use_id(MatterComponent)}),
     synchronous=True,
 )
-async def matter_close_commissioning_window_to_code(
-    config, action_id, template_arg, args
-):
+async def matter_action_to_code(config, action_id, template_arg, args):
     var = cg.new_Pvariable(action_id, template_arg)
     await cg.register_parented(var, config[CONF_ID])
     return var

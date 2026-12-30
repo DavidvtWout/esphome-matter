@@ -39,11 +39,14 @@ class MatterComponent : public Component {
   // call from the Matter thread.
   void schedule_fabric_update();
 
+  // Updates the commissioning window sensor from the main loop. Safe to call
+  // from the Matter thread.
+  void schedule_commissioning_window_update();
+
 #ifdef USE_BINARY_SENSOR
   void set_commissioning_window_sensor(binary_sensor::BinarySensor *sensor) {
     this->commissioning_window_sensor_ = sensor;
   }
-  void schedule_commissioning_window_update();
 #endif
 
 #ifdef USE_TEXT_SENSOR

@@ -113,17 +113,11 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
       break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowOpened:
       ESP_LOGI(TAG_EVENT, "Commissioning window opened");
-#ifdef USE_BINARY_SENSOR
-      if (global_matter_component != nullptr)
-        global_matter_component->schedule_commissioning_window_update();
-#endif
+      global_matter_component->schedule_commissioning_window_update();
       break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowClosed:
       ESP_LOGI(TAG_EVENT, "Commissioning window closed");
-#ifdef USE_BINARY_SENSOR
-      if (global_matter_component != nullptr)
-        global_matter_component->schedule_commissioning_window_update();
-#endif
+      global_matter_component->schedule_commissioning_window_update();
       break;
     case chip::DeviceLayer::DeviceEventType::kFabricRemoved:
       ESP_LOGI(TAG_EVENT, "Fabric removed");
@@ -415,9 +409,7 @@ void MatterComponent::setup() {
 
   replay_attribute_triggers(this);
   this->initialize_endpoint_mappings_();
-#ifdef USE_BINARY_SENSOR
   this->schedule_commissioning_window_update();
-#endif
 #ifdef USE_TEXT_SENSOR
   this->publish_fabric_sensors_();
 #endif
@@ -534,22 +526,19 @@ void MatterComponent::close_commissioning_window() {
   chip::Server::GetInstance().GetCommissioningWindowManager().CloseCommissioningWindow();
 }
 
-#ifdef USE_BINARY_SENSOR
 void MatterComponent::schedule_commissioning_window_update() {
+#ifdef USE_BINARY_SENSOR
+  if (this->commissioning_window_sensor_ == nullptr)
+    return;
+
   this->defer([this]() {
-    if (this->commissioning_window_sensor_ == nullptr)
-      return;
-
-    bool is_open;
-    {
-      esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
-      is_open = chip::Server::GetInstance().GetCommissioningWindowManager().IsCommissioningWindowOpen();
-    }
-
+    chip::DeviceLayer::PlatformMgr().LockChipStack();
+    const bool is_open = chip::Server::GetInstance().GetCommissioningWindowManager().IsCommissioningWindowOpen();
+    chip::DeviceLayer::PlatformMgr().UnlockChipStack();
     this->commissioning_window_sensor_->publish_state(is_open);
   });
+#endif  // USE_BINARY_SENSOR
 }
-#endif
 
 void MatterComponent::dump_config() {
   ESP_LOGCONFIG(TAG, "Matter:");
