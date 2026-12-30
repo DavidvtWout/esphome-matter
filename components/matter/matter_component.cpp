@@ -505,15 +505,16 @@ void MatterComponent::schedule_fabric_update() {
   });
 }
 
-void MatterComponent::open_commissioning_window(uint32_t timeout_seconds) {
+void MatterComponent::open_commissioning_window() {
   if (this->is_failed() || !this->is_matter_server_ready()) {
     ESP_LOGW(TAG, "Cannot open commissioning window: Matter server is not ready");
     return;
   }
 
   esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
-  CHIP_ERROR err = chip::Server::GetInstance().GetCommissioningWindowManager().OpenBasicCommissioningWindow(
-      chip::System::Clock::Seconds32(timeout_seconds));
+  auto &window_manager = chip::Server::GetInstance().GetCommissioningWindowManager();
+  // The maximum is 15 minutes, or 48 hours if the device has no fabrics.
+  CHIP_ERROR err = window_manager.OpenBasicCommissioningWindow(window_manager.MaxCommissioningTimeout());
   if (err != CHIP_NO_ERROR) {
     ESP_LOGE(TAG, "Failed to open commissioning window: %" CHIP_ERROR_FORMAT, err.Format());
   }
@@ -532,8 +533,7 @@ void MatterComponent::close_commissioning_window() {
 #ifdef USE_BINARY_SENSOR
 void MatterComponent::schedule_commissioning_window_update() {
   this->defer([this]() {
-    if (this->commissioning_window_sensor_ == nullptr || this->is_failed() ||
-        !this->is_matter_server_ready())
+    if (this->commissioning_window_sensor_ == nullptr || this->is_failed() || !this->is_matter_server_ready())
       return;
 
     bool is_open;

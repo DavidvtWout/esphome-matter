@@ -38,15 +38,8 @@ sensor:
 script:
   - id: test_open_commissioning_window
     then:
-      - matter.open_commissioning_window:
-          timeout: 900
+      - matter.open_commissioning_window
 
   - id: test_close_commissioning_window
     then:
       - matter.close_commissioning_window
-
-  - id: test_open_commissioning_window_templated
-    then:
-      - matter.open_commissioning_window:
-          timeout: !lambda |-
-            return 600;

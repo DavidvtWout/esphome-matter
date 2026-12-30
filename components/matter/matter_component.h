@@ -33,14 +33,12 @@ class MatterComponent : public Component {
   }
 
   void factory_reset();
+  void open_commissioning_window();
+  void close_commissioning_window();
 
-  void set_matter_server_ready() {
-    this->matter_server_ready_.store(true);
-  }
+  void set_matter_server_ready() { this->matter_server_ready_.store(true); }
 
-  bool is_matter_server_ready() const {
-    return this->matter_server_ready_.load();
-  }
+  bool is_matter_server_ready() const { return this->matter_server_ready_.load(); }
 
   // Logs the fabrics and updates the fabric sensors from the main loop. Safe to
   // call from the Matter thread.
@@ -52,9 +50,6 @@ class MatterComponent : public Component {
   }
   void schedule_commissioning_window_update();
 #endif
-
-  void open_commissioning_window(uint32_t timeout_seconds);
-  void close_commissioning_window();
 
 #ifdef USE_TEXT_SENSOR
   void set_manual_pairing_code_sensor(text_sensor::TextSensor *sensor) { this->manual_pairing_code_sensor_ = sensor; }
@@ -136,13 +131,7 @@ template<typename... Ts> class MatterFactoryResetAction : public Action<Ts...>, 
 template<typename... Ts>
 class MatterOpenCommissioningWindowAction : public Action<Ts...>, public Parented<MatterComponent> {
  public:
-  void set_timeout(TemplatableValue<uint32_t, Ts...> timeout) { timeout_ = timeout; }
-  void play(const Ts &...x) override {
-    this->parent_->open_commissioning_window(timeout_.value(x...));
-  }
-
- protected:
-  TemplatableValue<uint32_t, Ts...> timeout_{900};
+  void play(const Ts &...x) override { this->parent_->open_commissioning_window(); }
 };
 
 template<typename... Ts>

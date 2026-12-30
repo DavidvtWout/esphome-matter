@@ -5,14 +5,7 @@ import logging
 from esphome import automation
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.const import (
-    CONF_ATTRIBUTE,
-    CONF_COMMAND,
-    CONF_ID,
-    CONF_PATH,
-    CONF_TIMEOUT,
-    CONF_VALUE,
-)
+from esphome.const import CONF_ATTRIBUTE, CONF_COMMAND, CONF_ID, CONF_PATH, CONF_VALUE
 from esphome.core import CORE, ID
 from esphome.types import ConfigType
 
@@ -52,16 +45,10 @@ async def matter_factory_reset_to_code(config, action_id, template_arg, args):
     return var
 
 
-
 @automation.register_action(
     "matter.open_commissioning_window",
     MatterOpenCommissioningWindowAction,
-    cv.Schema(
-        {
-            cv.GenerateID(): cv.use_id(MatterComponent),
-            cv.Optional(CONF_TIMEOUT, default=900): cv.templatable(cv.uint32_t),
-        }
-    ),
+    cv.Schema({cv.GenerateID(): cv.use_id(MatterComponent)}),
     synchronous=True,
 )
 async def matter_open_commissioning_window_to_code(
@@ -69,8 +56,6 @@ async def matter_open_commissioning_window_to_code(
 ):
     var = cg.new_Pvariable(action_id, template_arg)
     await cg.register_parented(var, config[CONF_ID])
-    timeout = await cg.templatable(config[CONF_TIMEOUT], args, cg.uint32)
-    cg.add(var.set_timeout(timeout))
     return var
 
 
