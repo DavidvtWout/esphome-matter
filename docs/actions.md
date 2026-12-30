@@ -21,7 +21,8 @@ matter.send_command:
   command: toggle
 ```
 
-First define a device type that supports binding and give it an `id`:
+First define the endpoint that sends the commands and give it an `id`. This can be any device type, because the
+[Binding cluster](./binding.md) is automatically added when it's needed:
 
 ```yaml
 matter:

@@ -1,0 +1,86 @@
+# Seeed Studio XIAO ESP32-C3 with the 24GHz mmWave sensor for XIAO (HLK-LD2410)
+# https://wiki.seeedstudio.com/mmwave_for_xiao/
+
+esphome:
+  name: presence-sensor
+
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: github://DavidvtWout/esphome-matter@main
+
+logger:
+
+api:
+
+network:
+  enable_ipv6: true
+
+wifi:
+
+matter:
+  endpoints:
+    1:
+      id: occupancy_endpoint
+      occupancy_sensor:
+        occupancy: presence
+        with_features:
+          - radar
+
+uart:
+  id: mmwave_uart
+  tx_pin: D3 # GPIO5
+  rx_pin: D2 # GPIO4
+  baud_rate: 256000
+  parity: NONE
+  stop_bits: 1
+
+ld2410:
+  uart_id: mmwave_uart
+
+binary_sensor:
+  - platform: ld2410
+    has_target:
+      name: "Presence"
+      id: presence
+      # Enable trigger_on_initial_state because otherwise a restart may incorrectly
+      # report no presence until the person leaves the room and comes back.
+      trigger_on_initial_state: true
+      on_press: # on_press sounds a bit weird, but this is the trigger for the presence detection.
+        - matter.send_command: occupancy_endpoint.on_off.on
+      on_release:
+        - matter.send_command: occupancy_endpoint.on_off.off
+    has_moving_target:
+      name: "Moving Target"
+    has_still_target:
+      name: "Still Target"
+
+sensor:
+  - platform: ld2410
+    detection_distance:
+      name: "Detection Distance"
+    moving_distance:
+      name: "Moving Distance"
+    still_distance:
+      name: "Still Distance"
+    moving_energy:
+      name: "Moving Energy"
+    still_energy:
+      name: "Still Energy"
+
+number:
+  - platform: ld2410
+    timeout:
+      name: "Presence Timeout"
+    max_move_distance_gate:
+      name: "Max Moving Distance Gate"
+    max_still_distance_gate:
+      name: "Max Still Distance Gate"
+
+text_sensor:
+  - platform: ld2410
+    version:
+      name: "mmWave Firmware Version"

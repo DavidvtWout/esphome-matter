@@ -176,9 +176,9 @@ matter:
 
 # Binary sensors
 
-There are several binary state sensors. These are [`contact_sensor`](generated/device_types.md#contact_sensor),
-[`rain_sensor`](generated/device_types.md#rain_sensor), and
-[`occupancy_sensor`](generated/device_types.md#occupancy_sensor). The `contact_sensor` and `rain_sensor` expose the same
+There are several binary state sensors. These are [contact_sensor](generated/device_types.md#contact_sensor),
+[rain_sensor](generated/device_types.md#rain_sensor), and
+[occupancy_sensor](generated/device_types.md#occupancy_sensor). The `contact_sensor` and `rain_sensor` expose the same
 boolean_state cluster, while the `occupancy_sensor` has its own occupancy_sensing cluster.
 
 ```yaml
@@ -201,12 +201,34 @@ matter:
     3:
       occupancy_sensor:
         occupancy: binary_sensor_id
+        with_features:
+          # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision must be enabled.
+      # The binding cluster is automatically added when this endpoint is used in a `matter.send_command` action.
 ```
 
-# [air_quality_sensor](generated/device_types.md#air_quality_sensor)
+By default, ESPHome doesn't report the first value of a binary sensor as a change. If a sensor gets its first value
+after Matter has started, like the LD2410 presence sensor, that value isn't sent to Matter. After a restart, Matter then
+keeps reporting no presence until the person leaves the room and comes back. Set `trigger_on_initial_state` on the
+binary sensor to prevent this:
 
-The `Air Quality Sensor` supports many concentration measurements as well as temperature and humidity. Each measurement
-gets its own cluster. These clusters are only created when a sensor_id is mapped to that measurement cluster.
+```yaml
+binary_sensor:
+  - platform: ld2410
+    has_target:
+      id: binary_sensor_id
+      trigger_on_initial_state: true
+```
+
+This also runs the `on_press` or `on_release` automation for the first value. So if `on_release` turns off a light, the
+light also turns off when the device restarts while nobody is present.
+
+See [occupancy-sensor.yaml](../examples/occupancy-sensor.yaml) for a complete example that also controls a bound light.
+
+# Air Quality Sensor
+
+The [Air Quality Sensor](generated/device_types.md#air_quality_sensor) supports many concentration measurements as well
+as temperature and humidity. Each measurement gets its own cluster. These clusters are only created when a sensor_id is
+mapped to that measurement cluster.
 
 ```yaml
 matter:

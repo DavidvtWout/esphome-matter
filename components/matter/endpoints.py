@@ -12,9 +12,18 @@ from esphome.const import CONF_ID, CONF_LIGHT_ID, CONF_TRIGGER_ID
 from esphome.core import CORE, ID
 from esphome.types import ConfigType
 
-from .actions import get_attribute_from_config, get_event_from_config
+from .actions import (
+    get_attribute_from_config,
+    get_command_from_config,
+    get_event_from_config,
+)
 from .const import *
-from .data_model.attributes import Attribute, SensorAttribute, attribute_value_type
+from .data_model.attributes import (
+    Attribute,
+    SensorAttribute,
+    attribute_value_type,
+    cluster_attribute_setter,
+)
 from .data_model.clusters import CLUSTERS, CLUSTERS_BY_CONF_KEY, Cluster
 from .data_model.conformance import (
     ConformanceDisposition,
@@ -25,6 +34,7 @@ from .data_model.device_types import (
     DEVICE_TYPES,
     DEVICE_TYPES_BY_CONF_KEY,
     DEVICE_TYPES_BY_ID,
+    ESP_MATTER_DEFAULT_FEATURES,
     DeviceType,
 )
 from .data_model.events import Event
@@ -110,6 +120,7 @@ class Endpoint:
         self._endpoint_id = endpoint_id
         self._config = config
         self.usages: list[tuple[Cluster, Attribute | Event]] = []
+        self.client_cluster_ids: set[int] = set()
         self.enabled_sdkconfig_options: set[str] = set()
         self.global_includes: set[str] = set()
         self._cluster_configs: defaultdict[str, _ClusterConfig] = defaultdict(
@@ -151,10 +162,23 @@ class Endpoint:
                     continue
                 cluster_present |= device_cluster.required
                 device_features.extend(device_cluster.features)
-            for feature_name in device_config.get(CONF_WITH_FEATURES, ()):
+            for feature_name in (
+                *device_config.get(CONF_WITH_FEATURES, ()),
+                *ESP_MATTER_DEFAULT_FEATURES.get(config_key, ()),
+            ):
                 feature = cluster.get_feature(feature_name)
                 if feature is not None:
                     enabled_codes.add(feature.code)
+            # Some sensors enable features too, see _register_sensor_attribute().
+            for sensor_attribute in device_type.sensor_attributes:
+                if (
+                    sensor_attribute.cluster.id == cluster.id
+                    and sensor_attribute.conf_key in device_config
+                ):
+                    enabled_codes.update(
+                        cluster.get_feature(feature_name).code
+                        for feature_name in sensor_attribute.features
+                    )
 
         # A mandatory feature can make another conditional feature mandatory, so
         # evaluate the composed cluster/device-type conformance to a fixed point.
@@ -259,6 +283,17 @@ class Endpoint:
                         f"Matter endpoint {self._endpoint_id} selects conflicting "
                         f"features for cluster '{cluster.name}': {', '.join(selected)}"
                     )
+                if len(selected) < choice.min and any(
+                    feature.conformance.choice_applies(resulting_codes)
+                    for feature in features
+                ):
+                    quantity = "exactly" if choice.min == choice.max else "at least"
+                    names = ", ".join(feature.conf_key for feature in features)
+                    raise cv.Invalid(
+                        f"Matter endpoint {self._endpoint_id} needs {quantity} "
+                        f"{choice.min} of these features for the '{cluster.name}' "
+                        f"cluster: {names}. Add it to `{CONF_WITH_FEATURES}`."
+                    )
 
             cluster_config = self._cluster_configs[cluster.conf_key]
             for code in inferred_codes:
@@ -303,6 +338,10 @@ class Endpoint:
             for configured_feature in config.get(CONF_WITH_FEATURES, ()):
                 if feature := cluster.get_feature(configured_feature):
                     cluster_config.enabled_features[feature.name] = True
+
+        # A client cluster needs the binding cluster to know which nodes to send commands to.
+        if self.client_cluster_ids:
+            self._cluster_configs["binding"].created |= False
 
         await self._register_attribute_automations(var)
 
@@ -451,42 +490,14 @@ class Endpoint:
         converter = cg.RawExpression(
             f"esphome::matter::conversion::{sensor_attribute.converter}"
         )
+        args = [sensor, self._endpoint_id, cluster.id, attribute.id, converter]
+        if attribute.chip_setter is not None:
+            self.global_includes.add(cluster.chip_include)
+            args.append(cluster_attribute_setter(cluster, attribute))
         if sensor_attribute.sensor_type is BinarySensor:
-            args = [sensor, self._endpoint_id, cluster.id, attribute.id, converter]
-            if sensor_attribute.code_driven:
-                if cluster.chip_include is not None:
-                    self.global_includes.add(cluster.chip_include)
-                args.append(
-                    cg.RawExpression("esphome::matter::update_boolean_state_attribute")
-                )
             cg.add(var.register_binary_sensor_attribute(*args))
-        elif sensor_attribute.code_driven:
-            if cluster.chip_include is not None:
-                self.global_includes.add(cluster.chip_include)
-            if cluster.chip_fqn is None:
-                raise cv.Invalid(
-                    f"Cluster {cluster.conf_key} does not define a CHIP class"
-                )
-            cluster_type = cg.RawExpression(cluster.chip_fqn)
-            value_type = cg.RawExpression(
-                {
-                    "int16s": "int16_t",
-                    "int16u": "uint16_t",
-                    "temperature": "int16_t",
-                }[attribute.type]
-            )
-            setter = cg.RawExpression(f"&{cluster.chip_fqn}::SetMeasuredValue")
-            register = var.register_code_driven_sensor_attribute.template(
-                cluster_type, value_type, setter
-            )
-            cg.add(
-                register(sensor, self._endpoint_id, cluster.id, attribute.id, converter)
-            )
         else:
-            register_sensor_attribute = var.register_sensor_attribute(
-                sensor, self._endpoint_id, cluster.id, attribute.id, converter
-            )
-            cg.add(register_sensor_attribute)
+            cg.add(var.register_sensor_attribute(*args))
 
     def _make_cluster_lines(self, cluster: Cluster):
         """Build lines for a cluster not created by a device type."""
@@ -530,6 +541,16 @@ class Endpoint:
                 lines.extend(
                     self._make_cluster_lines(CLUSTERS_BY_CONF_KEY[cluster_key])
                 )
+
+        # Client clusters don't have attributes or features, so unlike server clusters they can all be created with the
+        # generic create function. If the cluster already exists on the endpoint, this only adds the client flag.
+        for cluster_id in sorted(self.client_cluster_ids):
+            lines.extend(
+                (
+                    f"if (esp_matter::cluster::create(endpoint, {cluster_id}, esp_matter::CLUSTER_FLAG_CLIENT) == nullptr)",
+                    "  return false;",
+                )
+            )
 
         # Choice features must be present in the config used to create their
         # cluster. Other features on device-type-created clusters are added
@@ -597,17 +618,20 @@ def build_endpoints(matter_config: dict, full_config: Config) -> EndpointRegistr
     for endpoint_id, endpoint_config in matter_config[CONF_ENDPOINTS].items():
         endpoints.register(Endpoint(endpoint_id, endpoint_config))
 
-    # Register matter actions that might require specific features to the endpoints.
+    # Register matter actions that might require specific features or client clusters to the endpoints.
     for action_type, action in iter_matter_actions(full_config):
-        if action_type not in ("matter.send_event", "matter.set_attribute"):
-            continue
-        endpoint = endpoints.lookup(action[CONF_ENDPOINT])
         if action_type == "matter.send_event":
             cluster, event = get_event_from_config(action)
-            endpoint.register_usage(cluster, event)
-        else:
+            endpoints.lookup(action[CONF_ENDPOINT]).register_usage(cluster, event)
+        elif action_type == "matter.set_attribute":
             cluster, attribute = get_attribute_from_config(action)
-            endpoint.register_usage(cluster, attribute)
+            endpoints.lookup(action[CONF_ENDPOINT]).register_usage(cluster, attribute)
+        elif action_type == "matter.send_command":
+            cluster, _ = get_command_from_config(action)
+            endpoints.lookup(action[CONF_ENDPOINT]).client_cluster_ids.add(cluster.id)
+        elif action_type == "matter._send_command":
+            endpoint = endpoints.lookup(action[CONF_ENDPOINT_ID])
+            endpoint.client_cluster_ids.add(action[CONF_CLUSTER_ID])
 
     for endpoint in endpoints:
         endpoint.resolve()

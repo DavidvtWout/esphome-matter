@@ -883,7 +883,7 @@ matter:
     1:
       occupancy_sensor:
         with_features:
-          # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision, prediction must be enabled.
+          # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision must be enabled.
           - other # Supports sensing using a modality not listed in the other bits
           - passive_infrared # Supports sensing using PIR (Passive InfraRed)
           - ultrasonic # Supports sensing using UltraSound
@@ -892,7 +892,6 @@ matter:
           - radar # Supports sensing using radar waves (microwave)
           - rf_sensing # Supports sensing using analysis of radio signals, e.g.: RSSI, CSI and/or any other metric from the signal
           - vision # Supports sensing based on analyzing images
-          - prediction # Supports sensing based on prediction of occupancy
           # - tag_list # The TagList attribute is present
           # - occupancy_event # Supports generating OccupancyChanged events
       clusters:
@@ -1073,7 +1072,7 @@ matter:
           - focus_zones # Supports user defined focus zones
           - mechanical_presets # Mechanical saved presets support
           - metadata # Supports metadata transmission in Push transports
-          # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision, prediction must be enabled.
+          # At least one of other, passive_infrared, ultrasonic, physical_contact, active_infrared, radar, rf_sensing, vision must be enabled.
           - other # Supports sensing using a modality not listed in the other bits
           - passive_infrared # Supports sensing using PIR (Passive InfraRed)
           - ultrasonic # Supports sensing using UltraSound
@@ -1082,7 +1081,6 @@ matter:
           - radar # Supports sensing using radar waves (microwave)
           - rf_sensing # Supports sensing using analysis of radio signals, e.g.: RSSI, CSI and/or any other metric from the signal
           - vision # Supports sensing based on analyzing images
-          - prediction # Supports sensing based on prediction of occupancy
           # At least one of digital_ptz, mechanical_pan, mechanical_tilt, mechanical_zoom must be enabled.
           - digital_ptz # Digital PTZ support
           - mechanical_pan # Mechanical Pan support
@@ -1445,9 +1443,6 @@ matter:
       device_energy_management:
         with_features:
           - on_off # Dependency with the OnOff cluster
-          # Exactly one of power_adjustment, power_range_adjustment must be enabled.
-          - power_adjustment # Allows an EMS to make a temporary power adjustment (within the limits offered by the ESA).
-          - power_range_adjustment # Allows an EMS to make a temporary power range adjustment (within the limits offered by the ESA).
           # Exactly one of power_forecast_reporting, state_forecast_reporting must be enabled.
           - power_forecast_reporting # Allows an ESA to advertise its indicative future power consumption vs time.
           - state_forecast_reporting # Allows an ESA to advertise its indicative future state vs time.
@@ -1455,6 +1450,8 @@ matter:
           # - pausable # Allows an EMS to pause an ESA's planned operation.
           # - forecast_adjustment # Allows an EMS to adjust an ESA's planned operation.
           # - constraint_based_adjustment # Allows an EMS to request constraints to an ESA's planned operation.
+          # - power_adjustment # Allows an EMS to make a temporary power adjustment (within the limits offered by the ESA).
+          # - power_range_adjustment # Allows an EMS to make a temporary power range adjustment (within the limits offered by the ESA).
       clusters:
         # The following server clusters are optional to device_energy_management;
         device_energy_management_mode: # Attributes and commands for selecting a mode from a list of supported options.

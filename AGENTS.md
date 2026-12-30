@@ -130,8 +130,8 @@ Two-way sync needs echo suppression: `synchronizing_from_matter_` for lights and
 `matter.set_attribute` inside an `on_attribute` trigger.
 
 esp-matter mixes _legacy_ clusters (`esp_matter::attribute::update` works) with _code-driven_ ones, where a CHIP class
-owns the value and its typed setter must be used. Sensor attributes of the second kind are marked `code_driven=True` in
-`SENSOR_ATTRIBUTES` (`data_model/attributes.py`).
+owns the value. Its read-only attributes can only be changed with a setter of the class. The setters are listed as
+`chip_setter` in `data_model/overrides/clusters.json`, and are used by both sensors and `matter.set_attribute`.
 
 ESPHome entities are mapped by subclasses of `MatterEndpointMappingBase` in `components/matter/entities/`.
 
