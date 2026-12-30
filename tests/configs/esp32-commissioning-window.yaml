@@ -1,14 +1,8 @@
 esphome:
-  name: matter-ci-wifi
-
-substitutions:
-  esp32_variant: ESP32C6
+  name: matter-ci-commissioning-window
 
 esp32:
-  toolchain: esp-idf
-  variant: ${esp32_variant}
-  framework:
-    type: esp-idf
+  board: seeed_xiao_esp32c6
 
 external_components:
   - source: ../../components
@@ -27,50 +21,10 @@ wifi:
 matter:
   endpoints:
     1:
-      id: dimmer_endpoint
-      dimmer_switch:
-    2:
       temperature_sensor:
         temperature: internal_temp
 
 binary_sensor:
-  - id: button_up
-    platform: gpio
-    pin:
-      number: GPIO0
-      mode:
-        pullup: true
-        input: true
-      inverted: true
-    on_click:
-      matter.send_command: dimmer_endpoint.on_off.on
-    on_press:
-      matter.send_command:
-        path: dimmer_endpoint.level_control.move_with_on_off
-        arguments:
-          move_mode: 0
-          rate: 50
-    on_release:
-      matter.send_command: dimmer_endpoint.level_control.stop_with_on_off
-  - id: button_down
-    platform: gpio
-    pin:
-      number: GPIO1
-      mode:
-        pullup: true
-        input: true
-      inverted: true
-    on_click:
-      matter.send_command: dimmer_endpoint.on_off.off
-    on_press:
-      matter.send_command:
-        path: dimmer_endpoint.level_control.move_with_on_off
-        arguments:
-          move_mode: 1
-          rate: 50
-    on_release:
-      matter.send_command: dimmer_endpoint.level_control.stop_with_on_off
-
   - platform: matter
     commissioning_window:
       name: Matter Commissioning Window
