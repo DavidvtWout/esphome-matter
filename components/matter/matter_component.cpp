@@ -113,9 +113,17 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
       break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowOpened:
       ESP_LOGI(TAG_EVENT, "Commissioning window opened");
+#ifdef USE_BINARY_SENSOR
+      if (global_matter_component != nullptr)
+        global_matter_component->schedule_commissioning_window_update();
+#endif
       break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowClosed:
       ESP_LOGI(TAG_EVENT, "Commissioning window closed");
+#ifdef USE_BINARY_SENSOR
+      if (global_matter_component != nullptr)
+        global_matter_component->schedule_commissioning_window_update();
+#endif
       break;
     case chip::DeviceLayer::DeviceEventType::kFabricRemoved:
       ESP_LOGI(TAG_EVENT, "Fabric removed");
@@ -143,6 +151,12 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
       break;
     case chip::DeviceLayer::DeviceEventType::kServerReady:
       ESP_LOGI(TAG_EVENT, "Matter Server ready!");
+      if (global_matter_component != nullptr)
+        global_matter_component->set_matter_server_ready();
+#ifdef USE_BINARY_SENSOR
+      if (global_matter_component != nullptr)
+        global_matter_component->schedule_commissioning_window_update();
+#endif
       break;
     case chip::DeviceLayer::DeviceEventType::kSecureSessionEstablished: {
       const auto &s = event->SecureSessionEstablished;
@@ -490,6 +504,48 @@ void MatterComponent::schedule_fabric_update() {
 #endif
   });
 }
+
+void MatterComponent::open_commissioning_window(uint32_t timeout_seconds) {
+  if (this->is_failed() || !this->is_matter_server_ready()) {
+    ESP_LOGW(TAG, "Cannot open commissioning window: Matter server is not ready");
+    return;
+  }
+
+  esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
+  CHIP_ERROR err = chip::Server::GetInstance().GetCommissioningWindowManager().OpenBasicCommissioningWindow(
+      chip::System::Clock::Seconds32(timeout_seconds));
+  if (err != CHIP_NO_ERROR) {
+    ESP_LOGE(TAG, "Failed to open commissioning window: %" CHIP_ERROR_FORMAT, err.Format());
+  }
+}
+
+void MatterComponent::close_commissioning_window() {
+  if (this->is_failed() || !this->is_matter_server_ready()) {
+    ESP_LOGW(TAG, "Cannot close commissioning window: Matter server is not ready");
+    return;
+  }
+
+  esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
+  chip::Server::GetInstance().GetCommissioningWindowManager().CloseCommissioningWindow();
+}
+
+#ifdef USE_BINARY_SENSOR
+void MatterComponent::schedule_commissioning_window_update() {
+  this->defer([this]() {
+    if (this->commissioning_window_sensor_ == nullptr || this->is_failed() ||
+        !this->is_matter_server_ready())
+      return;
+
+    bool is_open;
+    {
+      esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
+      is_open = chip::Server::GetInstance().GetCommissioningWindowManager().IsCommissioningWindowOpen();
+    }
+
+    this->commissioning_window_sensor_->publish_state(is_open);
+  });
+}
+#endif
 
 void MatterComponent::dump_config() {
   ESP_LOGCONFIG(TAG, "Matter:");
