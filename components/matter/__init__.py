@@ -55,7 +55,7 @@ def _configure_basic_information(config):
             lines.append(f"#define {define} {cpp_string_escape(value)}")
     header_path = CORE.relative_build_path("esphome_matter_project_config.h")
     write_file_if_changed(header_path, "\n".join(lines) + "\n")
-    add_idf_sdkconfig_option("CONFIG_CHIP_PROJECT_CONFIG", str(header_path))
+    add_idf_sdkconfig_option("CONFIG_CHIP_PROJECT_CONFIG", header_path.as_posix())
 
     for config_option, sdk_option in (
         (CONF_VENDOR_ID, "CONFIG_DEVICE_VENDOR_ID"),
