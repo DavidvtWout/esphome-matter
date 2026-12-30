@@ -11,7 +11,6 @@
 #include "matter_attributes.h"
 #include "matter_endpoints.h"
 
-#include <atomic>
 #include <functional>
 #include <string>
 #include <vector>
@@ -35,10 +34,6 @@ class MatterComponent : public Component {
   void factory_reset();
   void open_commissioning_window();
   void close_commissioning_window();
-
-  void set_matter_server_ready() { this->matter_server_ready_.store(true); }
-
-  bool is_matter_server_ready() const { return this->matter_server_ready_.load(); }
 
   // Logs the fabrics and updates the fabric sensors from the main loop. Safe to
   // call from the Matter thread.
@@ -101,7 +96,6 @@ class MatterComponent : public Component {
   bool create_endpoints_(esp_matter::node_t *node);
   void initialize_endpoint_mappings_();
 
-  std::atomic<bool> matter_server_ready_{false};
   std::string manual_pairing_code_;
   std::string qr_code_;
 #ifdef USE_BINARY_SENSOR

@@ -151,12 +151,6 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
       break;
     case chip::DeviceLayer::DeviceEventType::kServerReady:
       ESP_LOGI(TAG_EVENT, "Matter Server ready!");
-      if (global_matter_component != nullptr)
-        global_matter_component->set_matter_server_ready();
-#ifdef USE_BINARY_SENSOR
-      if (global_matter_component != nullptr)
-        global_matter_component->schedule_commissioning_window_update();
-#endif
       break;
     case chip::DeviceLayer::DeviceEventType::kSecureSessionEstablished: {
       const auto &s = event->SecureSessionEstablished;
@@ -421,6 +415,9 @@ void MatterComponent::setup() {
 
   replay_attribute_triggers(this);
   this->initialize_endpoint_mappings_();
+#ifdef USE_BINARY_SENSOR
+  this->schedule_commissioning_window_update();
+#endif
 #ifdef USE_TEXT_SENSOR
   this->publish_fabric_sensors_();
 #endif
@@ -506,13 +503,20 @@ void MatterComponent::schedule_fabric_update() {
 }
 
 void MatterComponent::open_commissioning_window() {
-  if (this->is_failed() || !this->is_matter_server_ready()) {
-    ESP_LOGW(TAG, "Cannot open commissioning window: Matter server is not ready");
+  if (!esp_matter::is_started()) {
+    ESP_LOGW(TAG, "Cannot open commissioning window: Matter is not started");
     return;
   }
 
   esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
   auto &window_manager = chip::Server::GetInstance().GetCommissioningWindowManager();
+  // Opening it again would restart the timer and replace the temporary pairing
+  // code of a window that was opened by a controller.
+  if (window_manager.IsCommissioningWindowOpen()) {
+    ESP_LOGW(TAG, "Commissioning window is already open");
+    return;
+  }
+
   // The maximum is 15 minutes, or 48 hours if the device has no fabrics.
   CHIP_ERROR err = window_manager.OpenBasicCommissioningWindow(window_manager.MaxCommissioningTimeout());
   if (err != CHIP_NO_ERROR) {
@@ -521,8 +525,8 @@ void MatterComponent::open_commissioning_window() {
 }
 
 void MatterComponent::close_commissioning_window() {
-  if (this->is_failed() || !this->is_matter_server_ready()) {
-    ESP_LOGW(TAG, "Cannot close commissioning window: Matter server is not ready");
+  if (!esp_matter::is_started()) {
+    ESP_LOGW(TAG, "Cannot close commissioning window: Matter is not started");
     return;
   }
 
@@ -533,7 +537,7 @@ void MatterComponent::close_commissioning_window() {
 #ifdef USE_BINARY_SENSOR
 void MatterComponent::schedule_commissioning_window_update() {
   this->defer([this]() {
-    if (this->commissioning_window_sensor_ == nullptr || this->is_failed() || !this->is_matter_server_ready())
+    if (this->commissioning_window_sensor_ == nullptr)
       return;
 
     bool is_open;
