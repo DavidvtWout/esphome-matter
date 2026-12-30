@@ -94,8 +94,8 @@
           esphome-2026_12_0 =
             mkEsphomeOverride "esphome" "2026.12.0" "sha256-ndR8+ZS66vy2PpRgM26qjFcHHZvsyGFD0hp6p8qFqpw="
               { };
-          esphome-2026_12_2 =
-            mkEsphomeOverride "esphome" "2026.12.2" "sha256-TqDIf6k67a+pLG49af43Vsdskszh88I0m9yTcVBQYTs="
+          esphome-2026_12_3 =
+            mkEsphomeOverride "esphome" "2026.12.3" "sha256-Ek8AM5n6SV/ZkXChkf2jGczOFxulA4hKs9/W5dPnXoA="
               { };
 
           #  my-esphome =
@@ -116,20 +116,21 @@
           default = pkgs.mkShell {
             packages = with pkgs; [
               # Latest esphome is the default:
-              esphome-2026_12_2
+              esphome-2026_12_3
               # The rest is available as esphome-2026.x.x:
               # Keep these roughly in sync with the validate CI job.
               (mkEsphomeCommand "2026.9.0" esphome-2026_9_0)
               (mkEsphomeCommand "2026.10.0" esphome-2026_10_0)
               (mkEsphomeCommand "2026.11.0" esphome-2026_11_0)
               (mkEsphomeCommand "2026.12.0" esphome-2026_12_0)
-              (mkEsphomeCommand "2026.12.2" esphome-2026_12_2)
+              (mkEsphomeCommand "2026.12.3" esphome-2026_12_3)
               # (mkEsphomeCommand "fork" my-esphome)
-              clang-tools
+
               esptool
-              ruff
-              # Picked up automatically by ESPHome's native ESP-IDF toolchain
               ccache
+
+              clang-tools
+              ruff
             ];
             shellHook = ''
               ${(preCommitCheck pkgs).shellHook}
