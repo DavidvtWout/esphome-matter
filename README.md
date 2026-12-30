@@ -48,7 +48,8 @@ the logs (via usb or serial) or you can set a pre-generated pairing code (See
 
 Once the device has joined a fabric, the commissioning window will be closed. Matter controllers should be able to share
 the device. This generates a temporary commissioning code and re-opens the commissioning window. If you lose access to
-the Matter controller, you can do a Matter factory reset (see [Example config](#example-config)).
+the Matter controller, you can [open the commissioning window](docs/commissioning.md#commissioning-window) from ESPHome
+or do a Matter factory reset (see [Example config](#example-config)).
 
 ### Ecosystem specific settings
 

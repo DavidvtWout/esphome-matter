@@ -1,0 +1,45 @@
+esphome:
+  name: matter-ci-commissioning-window
+
+esp32:
+  board: seeed_xiao_esp32c6
+
+external_components:
+  - source: ../../components
+
+logger:
+
+api:
+
+network:
+  enable_ipv6: true
+
+wifi:
+  ssid: ci-test-network
+  password: ci-test-password
+
+matter:
+  endpoints:
+    1:
+      temperature_sensor:
+        temperature: internal_temp
+
+binary_sensor:
+  - platform: matter
+    commissioning_window:
+      name: Matter Commissioning Window
+      id: commissioning_window
+      entity_category: diagnostic
+
+sensor:
+  - platform: internal_temperature
+    id: internal_temp
+
+script:
+  - id: test_open_commissioning_window
+    then:
+      - matter.open_commissioning_window
+
+  - id: test_close_commissioning_window
+    then:
+      - matter.close_commissioning_window

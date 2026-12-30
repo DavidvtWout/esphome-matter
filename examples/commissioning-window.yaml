@@ -1,0 +1,86 @@
+# This example shows how to open and close the Matter commissioning window from Home Assistant. This is useful to add
+# the device to another Matter controller when you can't share it from a controller that it's already commissioned to.
+# The text sensors show the pairing code and which fabrics the device has joined. See docs/commissioning.md and
+# docs/text-sensors.md for more information.
+
+esphome:
+  name: commissioning-window-example
+
+esp32:
+  board: seeed_xiao_esp32c6
+
+external_components:
+  - source: github://DavidvtWout/esphome-matter@main
+
+logger:
+
+api:
+
+network:
+  enable_ipv6: true
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+matter:
+
+binary_sensor:
+  - platform: matter
+    commissioning_window:
+      name: "Matter commissioning window"
+
+button:
+  - platform: template
+    name: "Open Matter commissioning window"
+    on_press:
+      - matter.open_commissioning_window:
+  - platform: template
+    name: "Close Matter commissioning window"
+    on_press:
+      - matter.close_commissioning_window:
+
+text_sensor:
+  - platform: matter
+    # Use this code to commission the device after opening the commissioning window from Home Assistant. If a Matter
+    # controller opened the window to share the device, use the temporary code from that controller instead.
+    pairing_code:
+      name: "Matter pairing code"
+    # Each Matter ecosystem that the device is commissioned to, such as Home Assistant or Apple Home, normally has its
+    # own fabric. So after adding the device to another ecosystem, an extra fabric should show up here. The label is set
+    # by the controller and can be empty. The vendor ID tells you which ecosystem the fabric belongs to.
+    fabric_1:
+      label:
+        name: "Matter fabric 1 label"
+      vendor_id:
+        name: "Matter fabric 1 vendor ID"
+    fabric_2:
+      label:
+        name: "Matter fabric 2 label"
+      vendor_id:
+        name: "Matter fabric 2 vendor ID"
+
+# For a single toggle switch in Home Assistant, replace the binary_sensor and buttons above with the following. The
+# switch always shows the actual state of the commissioning window, also when something else opens or closes it.
+#
+# binary_sensor:
+#   - platform: matter
+#     commissioning_window:
+#       id: commissioning_window
+#       internal: true
+#
+# switch:
+#   - platform: template
+#     name: "Matter commissioning window"
+#     icon: mdi:access-point
+#     entity_category: config
+#     # Without this, the switch runs turn_off_action at boot, before Matter has started.
+#     restore_mode: DISABLED
+#     lambda: |-
+#       if (!id(commissioning_window).has_state())
+#         return {};
+#       return id(commissioning_window).state;
+#     turn_on_action:
+#       - matter.open_commissioning_window:
+#     turn_off_action:
+#       - matter.close_commissioning_window:

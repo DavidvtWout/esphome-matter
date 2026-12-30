@@ -6,7 +6,7 @@ only exception to this is when neither `openthread`, `wifi` or `ethernet` is in 
 commissioned over Bluetooth (BLE). See [BLE commissioning](#ble-commissioning).
 
 After 48 hours or 20 incorrect pairing attempts, the commissioning window will be closed. If that happens simply restart
-the device to re-open the commissioning window.
+the device to re-open the commissioning window, or [open it with an action](#commissioning-window).
 
 ## Pairing code
 
@@ -47,7 +47,7 @@ matter:
 ```
 
 This is obviously less secure than letting the device generate a random passcode. But it's also not a huge problem
-because the pairing code is only used once during commissioning.
+because the pairing code only works while the commissioning window is open.
 
 Note: On first startup, a random pairing code is generated and stored in NVS. Setting a pairing code only temporarily
 overrides the pairing code and when removed from the config, esphome-matter falls back to the pairing code from NVS.
@@ -68,6 +68,44 @@ option:
 matter:
   connectivity: thread # or wifi
 ```
+
+## Commissioning window
+
+A device can only be commissioned while its commissioning window is open. The window closes when the device joins a
+fabric. To add the device to another Matter controller, you'd normally share it from a controller that it's already
+commissioned to. That re-opens the window with a temporary pairing code.
+
+If that's not possible, for example because you lost access to the controller, you can open the window from ESPHome.
+Unlike a [factory reset](#matter-reset-button), this keeps the existing fabrics:
+
+```yaml
+button:
+  - platform: template
+    name: "Open Matter commissioning window"
+    on_press:
+      - matter.open_commissioning_window:
+  - platform: template
+    name: "Close Matter commissioning window"
+    on_press:
+      - matter.close_commissioning_window:
+
+binary_sensor:
+  - platform: matter
+    commissioning_window:
+      name: "Matter commissioning window"
+```
+
+See [commissioning-window.yaml](../examples/commissioning-window.yaml) for a complete example, which also shows how to
+use a single switch instead of two buttons and a sensor.
+
+`matter.open_commissioning_window` opens the window for 15 minutes, or for 48 hours if the device has no fabrics. It
+does nothing if the window is already open. Use `matter.close_commissioning_window` to close the window earlier.
+
+The action doesn't generate a temporary pairing code but uses the normal [pairing code](#pairing-code) of the device. So
+while the window is open, anyone who knows that code and can reach the device can commission it.
+
+The `commissioning_window` binary sensor is on while the window is open, no matter if it was opened at startup, by an
+action or by a Matter controller.
 
 ## Matter reset button
 

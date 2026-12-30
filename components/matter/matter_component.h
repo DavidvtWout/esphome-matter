@@ -32,10 +32,22 @@ class MatterComponent : public Component {
   }
 
   void factory_reset();
+  void open_commissioning_window();
+  void close_commissioning_window();
 
   // Logs the fabrics and updates the fabric sensors from the main loop. Safe to
   // call from the Matter thread.
   void schedule_fabric_update();
+
+  // Updates the commissioning window sensor from the main loop. Safe to call
+  // from the Matter thread.
+  void schedule_commissioning_window_update();
+
+#ifdef USE_BINARY_SENSOR
+  void set_commissioning_window_sensor(binary_sensor::BinarySensor *sensor) {
+    this->commissioning_window_sensor_ = sensor;
+  }
+#endif
 
 #ifdef USE_TEXT_SENSOR
   void set_manual_pairing_code_sensor(text_sensor::TextSensor *sensor) { this->manual_pairing_code_sensor_ = sensor; }
@@ -89,6 +101,9 @@ class MatterComponent : public Component {
 
   std::string manual_pairing_code_;
   std::string qr_code_;
+#ifdef USE_BINARY_SENSOR
+  binary_sensor::BinarySensor *commissioning_window_sensor_{nullptr};
+#endif
 #ifdef USE_TEXT_SENSOR
   text_sensor::TextSensor *manual_pairing_code_sensor_{nullptr};
   text_sensor::TextSensor *qr_code_sensor_{nullptr};
@@ -108,6 +123,18 @@ extern MatterComponent *global_matter_component;  // NOLINT(cppcoreguidelines-av
 template<typename... Ts> class MatterFactoryResetAction : public Action<Ts...>, public Parented<MatterComponent> {
  public:
   void play(Ts... x) override { this->parent_->factory_reset(); }
+};
+
+template<typename... Ts>
+class MatterOpenCommissioningWindowAction : public Action<Ts...>, public Parented<MatterComponent> {
+ public:
+  void play(const Ts &...x) override { this->parent_->open_commissioning_window(); }
+};
+
+template<typename... Ts>
+class MatterCloseCommissioningWindowAction : public Action<Ts...>, public Parented<MatterComponent> {
+ public:
+  void play(const Ts &...x) override { this->parent_->close_commissioning_window(); }
 };
 
 }  // namespace esphome::matter

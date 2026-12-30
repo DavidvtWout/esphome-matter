@@ -113,9 +113,11 @@ static void event_callback(const ChipDeviceEvent *event, intptr_t arg) {
       break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowOpened:
       ESP_LOGI(TAG_EVENT, "Commissioning window opened");
+      global_matter_component->schedule_commissioning_window_update();
       break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowClosed:
       ESP_LOGI(TAG_EVENT, "Commissioning window closed");
+      global_matter_component->schedule_commissioning_window_update();
       break;
     case chip::DeviceLayer::DeviceEventType::kFabricRemoved:
       ESP_LOGI(TAG_EVENT, "Fabric removed");
@@ -407,6 +409,7 @@ void MatterComponent::setup() {
 
   replay_attribute_triggers(this);
   this->initialize_endpoint_mappings_();
+  this->schedule_commissioning_window_update();
 #ifdef USE_TEXT_SENSOR
   this->publish_fabric_sensors_();
 #endif
@@ -489,6 +492,52 @@ void MatterComponent::schedule_fabric_update() {
     this->publish_fabric_sensors_();
 #endif
   });
+}
+
+void MatterComponent::open_commissioning_window() {
+  if (!esp_matter::is_started()) {
+    ESP_LOGW(TAG, "Cannot open commissioning window: Matter is not started");
+    return;
+  }
+
+  esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
+  auto &window_manager = chip::Server::GetInstance().GetCommissioningWindowManager();
+  // Opening it again would restart the timer and replace the temporary pairing
+  // code of a window that was opened by a controller.
+  if (window_manager.IsCommissioningWindowOpen()) {
+    ESP_LOGW(TAG, "Commissioning window is already open");
+    return;
+  }
+
+  // The maximum is 15 minutes, or 48 hours if the device has no fabrics.
+  CHIP_ERROR err = window_manager.OpenBasicCommissioningWindow(window_manager.MaxCommissioningTimeout());
+  if (err != CHIP_NO_ERROR) {
+    ESP_LOGE(TAG, "Failed to open commissioning window: %" CHIP_ERROR_FORMAT, err.Format());
+  }
+}
+
+void MatterComponent::close_commissioning_window() {
+  if (!esp_matter::is_started()) {
+    ESP_LOGW(TAG, "Cannot close commissioning window: Matter is not started");
+    return;
+  }
+
+  esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
+  chip::Server::GetInstance().GetCommissioningWindowManager().CloseCommissioningWindow();
+}
+
+void MatterComponent::schedule_commissioning_window_update() {
+#ifdef USE_BINARY_SENSOR
+  if (this->commissioning_window_sensor_ == nullptr)
+    return;
+
+  this->defer([this]() {
+    chip::DeviceLayer::PlatformMgr().LockChipStack();
+    const bool is_open = chip::Server::GetInstance().GetCommissioningWindowManager().IsCommissioningWindowOpen();
+    chip::DeviceLayer::PlatformMgr().UnlockChipStack();
+    this->commissioning_window_sensor_->publish_state(is_open);
+  });
+#endif  // USE_BINARY_SENSOR
 }
 
 void MatterComponent::dump_config() {
