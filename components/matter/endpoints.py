@@ -270,6 +270,11 @@ class Endpoint:
                     f"'{cluster.name}' cluster required by: {usage_names}"
                 )
 
+            # A fixed attribute enables the feature that it belongs to.
+            for attribute in self._fixed_attributes(cluster):
+                if FIXED_ATTRIBUTES[cluster.conf_key][attribute].feature is not None:
+                    usages.append(cluster.get_attribute(attribute))
+
             feature_conformance = {
                 feature.code: feature.conformance for feature in cluster.features
             }
@@ -322,18 +327,6 @@ class Endpoint:
                         f"Matter endpoint {self._endpoint_id} needs {quantity} "
                         f"{choice.min} of these features for the '{cluster.name}' "
                         f"cluster: {names}. Add it to `{CONF_WITH_FEATURES}`."
-                    )
-
-            for name in self._fixed_attributes(cluster):
-                feature_name = FIXED_ATTRIBUTES[cluster.conf_key][name].feature
-                if feature_name is None:
-                    continue
-                feature = cluster.get_feature(feature_name)
-                if feature.code not in resulting_codes:
-                    raise cv.Invalid(
-                        f"Matter endpoint {self._endpoint_id} sets the fixed attribute "
-                        f"{cluster.conf_key}.{name}, which needs the feature "
-                        f"'{feature.conf_key}'. Add it to `{CONF_WITH_FEATURES}`."
                     )
 
             cluster_config = self._cluster_configs[cluster.conf_key]
