@@ -65,9 +65,7 @@ def fixed_attribute_to_cpp(attribute: "Attribute", value: int | list[str]) -> st
 def fixed_attributes_schema(*clusters: "Cluster"):
     """Schema of `fixed_attributes` for the given clusters, or None if they don't have any."""
     options = {
-        cv.Optional(name): _validator(
-            cluster.get_attribute_by_conf_key(name), fixed_attribute
-        )
+        cv.Optional(name): _validator(cluster.get_attribute(name), fixed_attribute)
         for cluster in clusters
         for name, fixed_attribute in FIXED_ATTRIBUTES.get(cluster.conf_key, {}).items()
     }

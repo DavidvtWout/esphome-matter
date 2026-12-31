@@ -476,7 +476,7 @@ class Endpoint:
         lines = []
         for name, value in self._fixed_attributes(cluster).items():
             if FIXED_ATTRIBUTES[cluster.conf_key][name].feature is None:
-                attribute = cluster.get_attribute_by_conf_key(name)
+                attribute = cluster.get_attribute(name)
                 lines.append(
                     f"{config_var}.{name} = {fixed_attribute_to_cpp(attribute, value)};"
                 )
@@ -497,7 +497,7 @@ class Endpoint:
             ]
         lines = ["{", f"  {feature_ns}::config_t feature_config{{}};"]
         for name, value in fixed_attributes.items():
-            attribute = cluster.get_attribute_by_conf_key(name)
+            attribute = cluster.get_attribute(name)
             lines.append(
                 f"  feature_config.{name} = {fixed_attribute_to_cpp(attribute, value)};"
             )

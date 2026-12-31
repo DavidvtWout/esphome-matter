@@ -70,7 +70,7 @@ def _move_to_fixed_attributes(config):
                 f"'{key}' is also set in '{CONF_FIXED_ATTRIBUTES}'", path=[key]
             )
         _LOGGER.warning(
-            "'%s' is deprecated and will be removed in April 2027. Use '%s: %s' instead.",
+            "'%s' is deprecated and will be removed in February 2027. Use '%s: %s' instead.",
             key,
             CONF_FIXED_ATTRIBUTES,
             key,
@@ -185,7 +185,7 @@ class DeviceType:
             cluster.conf_key == "level_control" and cluster.required
             for cluster in self.server_clusters
         ):
-            # TODO: remove min_level and max_level in April 2027
+            # TODO: remove min_level and max_level in February 2027
             level = FIXED_ATTRIBUTES["level_control"]["min_level"].validator
             schema[cv.Optional(CONF_MIN_LEVEL)] = level
             schema[cv.Optional(CONF_MAX_LEVEL)] = level

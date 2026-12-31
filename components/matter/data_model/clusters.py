@@ -170,12 +170,6 @@ class Cluster:
                 return attribute
         return None
 
-    def get_attribute_by_conf_key(self, conf_key: str) -> Attribute | None:
-        for attribute in self.attributes:
-            if attribute.conf_key == conf_key:
-                return attribute
-        return None
-
     def get_command(self, name_or_id: str | int) -> Command | None:
         for command in self.commands:
             if name_or_id in (command.name, command.conf_key, command.id):
