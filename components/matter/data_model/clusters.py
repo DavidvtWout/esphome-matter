@@ -146,6 +146,15 @@ class Cluster:
             espm_namespace=espm_namespace,
         )
 
+    @property
+    def has_choice_features(self) -> bool:
+        for feature in self.features:
+            if feature.conformance is None:
+                continue
+            if feature.conformance.choice is not None:
+                return True
+        return False
+
     def get_feature(self, name_or_code: str) -> Feature | None:
         for feature in self.features:
             if name_or_code in (feature.name, feature.code, feature.conf_key):
@@ -184,6 +193,19 @@ class Cluster:
                 cv.one_of(*(feature.conf_key for feature in self.features))
             )
         return schema
+
+    def feature_flags_expression(self, features: list[Feature]) -> str | None:
+        """C++ value for the feature_flags in the esp-matter config of this cluster, or None if there is nothing to set.
+
+        Only clusters with choice features have this field. esp-matter adds all features in it when it creates the
+        cluster. The features of other clusters must be added after the cluster has been created.
+        """
+        if not features or not self.has_choice_features:
+            return None
+        return " | ".join(
+            f"esp_matter::cluster::{self.espm_namespace}::feature::{feature.namespace}::get_id()"
+            for feature in features
+        )
 
 
 def _load_clusters(

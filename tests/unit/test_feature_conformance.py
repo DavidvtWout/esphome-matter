@@ -157,13 +157,10 @@ def test_Endpoint_feature_registration() -> None:
     # "simulate" an esphome var with MockObj.
     asyncio.run(endpoint.register(cg.MockObj("matter", "->")))
 
-    # momentary_switch is a "choice" feature and must be added to the feature_flags of the device config.
+    # The switch cluster has "choice" features, so all of its features must be in the feature_flags of the device config.
     assert (
-        "switch_cluster.feature_flags = esp_matter::cluster::switch_cluster::feature::momentary_switch::get_id()"
-        in CORE.cpp_main_section
-    )
-    # momentary_switch_release is optional and is added to the cluster after it has been created.
-    assert (
-        "esp_matter::cluster::switch_cluster::feature::momentary_switch_release::add"
+        "switch_cluster.feature_flags = "
+        "esp_matter::cluster::switch_cluster::feature::momentary_switch::get_id() | "
+        "esp_matter::cluster::switch_cluster::feature::momentary_switch_release::get_id();"
         in CORE.cpp_main_section
     )

@@ -24,7 +24,7 @@ from .data_model.attributes import (
     attribute_value_type,
     cluster_attribute_setter,
 )
-from .data_model.clusters import CLUSTERS, CLUSTERS_BY_CONF_KEY, Cluster
+from .data_model.clusters import CLUSTERS, CLUSTERS_BY_CONF_KEY, Cluster, Feature
 from .data_model.conformance import (
     ConformanceDisposition,
     ConformanceError,
@@ -446,20 +446,11 @@ class Endpoint:
         for cluster in device_type.server_clusters:
             if not cluster.required:
                 continue  # Non-required clusters must be created after the device_type
-            cluster_config = self._cluster_configs[cluster.conf_key]
-            features_by_name = {f.name: f for f in cluster.features}
-            feature_flags = []
-            for feature_name, enabled in cluster_config.enabled_features.items():
-                if not enabled:
-                    continue
-                feature = features_by_name[feature_name]
-                if feature.conformance is not None and feature.conformance.choice:
-                    feature_flags.append(
-                        f"esp_matter::cluster::{cluster.espm_namespace}::feature::{feature.namespace}::get_id()"
-                    )
-            if feature_flags:
+            if flags := cluster.feature_flags_expression(
+                self._enabled_features(cluster)
+            ):
                 lines.append(
-                    f"{config_var}.{cluster.espm_namespace}.feature_flags = {' | '.join(feature_flags)};"
+                    f"{config_var}.{cluster.espm_namespace}.feature_flags = {flags};"
                 )
 
         lines.extend(
@@ -505,22 +496,8 @@ class Endpoint:
 
         config_var = f"{cluster.espm_namespace}_config"
         lines = [f"{cluster_ns}::config_t {config_var}{{}};"]
-        feature_flags = []
-        features_by_name = {feature.name: feature for feature in cluster.features}
-        cluster_config = self._cluster_configs[cluster.conf_key]
-        for feature_name, enabled in cluster_config.enabled_features.items():
-            if not enabled:
-                continue
-            feature = features_by_name.get(feature_name)
-            if not feature:
-                raise cv.Invalid(
-                    f"Cluster '{cluster.name}' has no feature {feature_name}"
-                )
-            feature_flags.append(
-                f"{cluster_ns}::feature::{feature.namespace}::get_id()"
-            )
-        if feature_flags:
-            lines.append(f"{config_var}.feature_flags = {' | '.join(feature_flags)};")
+        if flags := cluster.feature_flags_expression(self._enabled_features(cluster)):
+            lines.append(f"{config_var}.feature_flags = {flags};")
         lines.extend(
             (
                 f"if ({cluster_ns}::create(endpoint, &{config_var}, esp_matter::CLUSTER_FLAG_SERVER) == nullptr)",
@@ -552,25 +529,12 @@ class Endpoint:
                 )
             )
 
-        # Choice features must be present in the config used to create their
-        # cluster. Other features on device-type-created clusters are added
-        # directly after the device type has created the cluster.
-        for cluster_key, cluster_config in self._cluster_configs.items():
-            if not cluster_config.created:
-                continue
+        for cluster_key in self._cluster_configs:
             cluster = CLUSTERS_BY_CONF_KEY[cluster_key]
-            features_by_name = {feature.name: feature for feature in cluster.features}
-            direct_features = [
-                features_by_name[feature_name]
-                for feature_name, enabled in cluster_config.enabled_features.items()
-                if enabled
-                and feature_name in features_by_name
-                and (
-                    features_by_name[feature_name].conformance is None
-                    or features_by_name[feature_name].conformance.choice is None
-                )
-            ]
-            if not direct_features:
+            if cluster.has_choice_features:
+                continue  # The features are already in the config, see Cluster.feature_flags_expression().
+            features = self._enabled_features(cluster)
+            if not features:
                 continue
             cluster_var = f"{cluster.espm_namespace}_cluster"
             lines.extend(
@@ -580,7 +544,7 @@ class Endpoint:
                     "  return false;",
                 )
             )
-            for feature in direct_features:
+            for feature in features:
                 lines.extend(
                     (
                         f"if (esphome::matter::add_feature({cluster_var}, esp_matter::cluster::{cluster.espm_namespace}::feature::{feature.namespace}::add) != ESP_OK)",
@@ -590,6 +554,20 @@ class Endpoint:
 
         lines.extend(("return true;", "}"))
         return "\n".join(lines)
+
+    def _enabled_features(self, cluster: Cluster) -> list[Feature]:
+        """The enabled features of a cluster, in the order in which esp-matter accepts them.
+
+        Some features can only be added after another one. For example, color_loop needs enhanced_hue. The other feature
+        has a lower bit, except in icd_management, which only the root node uses.
+        """
+        enabled_features = self._cluster_configs[cluster.conf_key].enabled_features
+        features = [
+            feature
+            for feature in cluster.features
+            if enabled_features.get(feature.name, False)
+        ]
+        return sorted(features, key=lambda feature: feature.bit)
 
 
 class EndpointRegistry:
