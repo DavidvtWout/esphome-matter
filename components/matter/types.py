@@ -13,6 +13,9 @@ MatterOpenCommissioningWindowAction = matter_ns.class_(
 MatterCloseCommissioningWindowAction = matter_ns.class_(
     "MatterCloseCommissioningWindowAction", automation.Action
 )
+MatterUpdateWifiInfoAction = matter_ns.class_(
+    "MatterUpdateWifiInfoAction", automation.Action
+)
 MatterEndpointRef = matter_ns.class_("MatterEndpointRef")
 MatterAttributeTrigger = matter_ns.class_("MatterAttributeTrigger", automation.Trigger)
 MatterSetAttributeAction = matter_ns.class_(

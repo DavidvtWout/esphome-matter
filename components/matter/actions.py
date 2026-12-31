@@ -27,6 +27,7 @@ from .types import (
     MatterSendCommandAction,
     MatterSendEventAction,
     MatterSetAttributeAction,
+    MatterUpdateWifiInfoAction,
 )
 from .util import snake_case
 
@@ -54,6 +55,18 @@ _LOGGER = logging.getLogger(__name__)
     synchronous=True,
 )
 async def matter_action_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    return var
+
+
+@automation.register_action(
+    "matter.update_wifi_info",
+    MatterUpdateWifiInfoAction,
+    cv.Schema({cv.GenerateID(): cv.use_id(MatterComponent)}),
+    synchronous=True,
+)
+async def matter_update_wifi_info_to_code(config, action_id, template_arg, args):
     var = cg.new_Pvariable(action_id, template_arg)
     await cg.register_parented(var, config[CONF_ID])
     return var
