@@ -255,9 +255,8 @@ async def to_code(config: ConfigType):
     # ESP registry: https://components.espressif.com/components/davidvtwout/esp_matter
     add_idf_component(
         name="davidvtwout/esp_matter",
-        ref=ESP_MATTER_VERSION,
-        # When testing, package esp_matter, rename to davidvtwout__esp_matter and uncomment the following line.
-        # path="/path/to/esp-matter/dist/davidvtwout__esp_matter",
+        repo="https://github.com/donavanbecker/esp-matter.git",
+        ref="988a9a2691db416c96a4c564df0d6915dff63612",
     )
 
     cg.add_define("USE_MATTER")

@@ -526,6 +526,26 @@ void MatterComponent::close_commissioning_window() {
   chip::Server::GetInstance().GetCommissioningWindowManager().CloseCommissioningWindow();
 }
 
+void MatterComponent::update_wifi_info() {
+  if (this->is_failed() || !esp_matter::is_started()) {
+    ESP_LOGW(TAG, "Cannot update Matter Wi-Fi info: Matter server is not ready");
+    return;
+  }
+
+#ifdef CONFIG_ENABLE_WIFI_STATION
+  esp_matter::lock::ScopedChipStackLock scoped_lock(portMAX_DELAY);
+  CHIP_ERROR err =
+      chip::DeviceLayer::NetworkCommissioning::ESPWiFiDriver::GetInstance().RefreshNetworkInfo();
+  if (err != CHIP_NO_ERROR) {
+    ESP_LOGE(TAG, "Failed to refresh Matter Wi-Fi info: %" CHIP_ERROR_FORMAT, err.Format());
+  } else {
+    ESP_LOGI(TAG, "Refreshed Matter Wi-Fi network information");
+  }
+#else
+  ESP_LOGW(TAG, "Cannot update Matter Wi-Fi info: Wi-Fi station support is not enabled");
+#endif
+}
+
 void MatterComponent::schedule_commissioning_window_update() {
 #ifdef USE_BINARY_SENSOR
   if (this->commissioning_window_sensor_ == nullptr)

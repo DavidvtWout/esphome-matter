@@ -49,6 +49,7 @@ class MatterComponent : public Component {
   }
 #endif
 
+  void update_wifi_info();
 #ifdef USE_TEXT_SENSOR
   void set_manual_pairing_code_sensor(text_sensor::TextSensor *sensor) { this->manual_pairing_code_sensor_ = sensor; }
   void set_qr_code_sensor(text_sensor::TextSensor *sensor) { this->qr_code_sensor_ = sensor; }
@@ -135,6 +136,12 @@ template<typename... Ts>
 class MatterCloseCommissioningWindowAction : public Action<Ts...>, public Parented<MatterComponent> {
  public:
   void play(const Ts &...x) override { this->parent_->close_commissioning_window(); }
+};
+
+template<typename... Ts>
+class MatterUpdateWifiInfoAction : public Action<Ts...>, public Parented<MatterComponent> {
+ public:
+  void play(const Ts &...x) override { this->parent_->update_wifi_info(); }
 };
 
 }  // namespace esphome::matter
