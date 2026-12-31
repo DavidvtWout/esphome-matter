@@ -527,7 +527,7 @@ void MatterComponent::close_commissioning_window() {
 }
 
 void MatterComponent::update_wifi_info() {
-  if (this->is_failed() || !this->is_matter_server_ready()) {
+  if (this->is_failed() || !esp_matter::is_started()) {
     ESP_LOGW(TAG, "Cannot update Matter Wi-Fi info: Matter server is not ready");
     return;
   }
