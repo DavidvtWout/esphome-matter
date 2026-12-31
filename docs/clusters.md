@@ -15,15 +15,14 @@ light device makes it blink.
 # Fixed attributes
 
 Fixed attributes are set once when a cluster is created and never change afterwards. Their value can be set with
-`fixed_attributes`, either under a device type or under `clusters:`. If a feature creates the attribute, it has to be
-enabled.
+`fixed_attributes`, either under a device type or under `clusters:`. If the attribute belongs to a feature, that feature
+is enabled automatically.
 
 ```yaml
 matter:
   endpoints:
     1:
       fan:
-        with_features: [multi_speed, rocking]
         fixed_attributes:
           speed_max: 5
           rock_support: [rock_left_right, rock_up_down]
@@ -31,7 +30,7 @@ matter:
 
 | Cluster         | Attribute      | Feature       | Value                                                   |
 | --------------- | -------------- | ------------- | ------------------------------------------------------- |
-| `fan_control`   | `speed_max`    | `multi_speed` | `1` to `100`                                            |
+| `fan_control`   | `speed_max`    | `multi_speed` | number of speeds, `1` to `100`                          |
 | `fan_control`   | `rock_support` | `rocking`     | list of `rock_left_right`, `rock_up_down`, `rock_round` |
 | `fan_control`   | `wind_support` | `wind`        | list of `sleep_wind`, `natural_wind`                    |
 | `level_control` | `min_level`    |               | `1` to `254` or a percentage                            |

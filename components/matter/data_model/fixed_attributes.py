@@ -1,7 +1,7 @@
 """Attributes whose value can be set with `fixed_attributes`.
 
-These attributes are set once when the cluster is created and never change afterwards. Which attributes qualify can't be
-derived from the data model, so this is a curated list.
+Matter calls these attributes "Fixed": they are set once when the cluster is created and never change afterwards. This is
+a curated list of the ones that are supported, because clusters.json doesn't contain which attributes are fixed.
 """
 
 from collections.abc import Callable
