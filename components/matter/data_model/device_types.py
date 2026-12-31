@@ -18,8 +18,7 @@ from ..util import maybe_empty
 from .attributes import SENSOR_ATTRIBUTES, SensorAttribute
 from .clusters import CLUSTERS_BY_ID, Cluster, Feature
 from .conformance import Conformance
-from .fixed_attributes import fixed_attributes_schema
-from .units import percentage
+from .fixed_attributes import FIXED_ATTRIBUTES, fixed_attributes_schema
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,6 +55,29 @@ def _parse_cluster_include(cluster_id: int, data: dict) -> Cluster:
         server_locked=data.get("server_locked", False),
         client_locked=data.get("client_locked", False),
     )
+
+
+def _move_to_fixed_attributes(config):
+    """Move the deprecated level options of the light device types to `fixed_attributes`."""
+    deprecated = [key for key in (CONF_MIN_LEVEL, CONF_MAX_LEVEL) if key in config]
+    if not deprecated:
+        return config
+    config = dict(config)
+    fixed_attributes = dict(config.get(CONF_FIXED_ATTRIBUTES, {}))
+    for key in deprecated:
+        if key in fixed_attributes:
+            raise cv.Invalid(
+                f"'{key}' is also set in '{CONF_FIXED_ATTRIBUTES}'", path=[key]
+            )
+        _LOGGER.warning(
+            "'%s' is deprecated and will be removed in April 2027. Use '%s: %s' instead.",
+            key,
+            CONF_FIXED_ATTRIBUTES,
+            key,
+        )
+        fixed_attributes[key] = config.pop(key)
+    config[CONF_FIXED_ATTRIBUTES] = fixed_attributes
+    return config
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,9 +185,10 @@ class DeviceType:
             cluster.conf_key == "level_control" and cluster.required
             for cluster in self.server_clusters
         ):
-            level = cv.All(percentage(), cv.int_range(min=1, max=254))
-            schema[cv.Optional(CONF_MIN_LEVEL, default=1)] = level
-            schema[cv.Optional(CONF_MAX_LEVEL, default=254)] = level
+            # TODO: remove min_level and max_level in April 2027
+            level = FIXED_ATTRIBUTES["level_control"]["min_level"].validator
+            schema[cv.Optional(CONF_MIN_LEVEL)] = level
+            schema[cv.Optional(CONF_MAX_LEVEL)] = level
 
         # If a device type is a simple sensor with only a single sensor attribute, the config may be simplified from;
         #   temperature_sensor:
@@ -180,7 +203,7 @@ class DeviceType:
 
     def schema(self):
         # TODO: only maybe_empty if there are no clusters or features for which a mandatory choice must be made.
-        return maybe_empty(self._schema())
+        return cv.All(maybe_empty(self._schema()), _move_to_fixed_attributes)
 
 
 # class ElectricalSensor(DeviceType):

@@ -342,7 +342,10 @@ class Endpoint:
 
             selected_codes = self._configured_feature_codes(cluster) | inferred_codes
             for name in self._fixed_attributes(cluster):
-                feature = cluster.get_feature(FIXED_ATTRIBUTES[cluster.conf_key][name])
+                feature_name = FIXED_ATTRIBUTES[cluster.conf_key][name].feature
+                if feature_name is None:
+                    continue
+                feature = cluster.get_feature(feature_name)
                 if feature.code not in selected_codes:
                     raise cv.Invalid(
                         f"Matter endpoint {self._endpoint_id} sets the fixed attribute "
@@ -468,13 +471,24 @@ class Endpoint:
                     cluster_config = self._cluster_configs[cluster.conf_key]
                     cluster_config.enabled_features[feature.name] = True
 
+    def _make_cluster_config_lines(self, cluster: Cluster, config_var: str):
+        """Lines that set the fixed attributes which are members of the cluster config."""
+        lines = []
+        for name, value in self._fixed_attributes(cluster).items():
+            if FIXED_ATTRIBUTES[cluster.conf_key][name].feature is None:
+                attribute = cluster.get_attribute_by_conf_key(name)
+                lines.append(
+                    f"{config_var}.{name} = {fixed_attribute_to_cpp(attribute, value)};"
+                )
+        return lines
+
     def _make_add_feature_lines(self, cluster: Cluster, feature, cluster_var: str):
         """Lines that add a feature to an already created cluster."""
         feature_ns = f"esp_matter::cluster::{cluster.espm_namespace}::feature::{feature.namespace}"
         fixed_attributes = {
             name: value
             for name, value in self._fixed_attributes(cluster).items()
-            if FIXED_ATTRIBUTES[cluster.conf_key][name] == feature.name
+            if FIXED_ATTRIBUTES[cluster.conf_key][name].feature == feature.name
         }
         if not fixed_attributes:
             return [
@@ -502,12 +516,6 @@ class Endpoint:
             f"esp_matter::endpoint::{device_type.namespace}::config_t {config_var}{{}};"
         ]
 
-        device_config = self._config[device_type.conf_key]
-        if min_level := device_config.get(CONF_MIN_LEVEL):
-            lines.append(f"{config_var}.level_control.min_level = {min_level};")
-        if max_level := device_config.get(CONF_MAX_LEVEL):
-            lines.append(f"{config_var}.level_control.max_level = {max_level};")
-
         if device_type.name in ("color_temperature_light", "extended_color_light"):
             light = self._light_variables.get(device_type.name)
             if light is not None:
@@ -529,6 +537,11 @@ class Endpoint:
         for cluster in device_type.server_clusters:
             if not cluster.required:
                 continue  # Non-required clusters must be created after the device_type
+            lines.extend(
+                self._make_cluster_config_lines(
+                    cluster, f"{config_var}.{cluster.espm_namespace}"
+                )
+            )
             if flags := cluster.feature_flags_expression(
                 self._enabled_features(cluster)
             ):
@@ -581,6 +594,7 @@ class Endpoint:
         lines = [f"{cluster_ns}::config_t {config_var}{{}};"]
         if flags := cluster.feature_flags_expression(self._enabled_features(cluster)):
             lines.append(f"{config_var}.feature_flags = {flags};")
+        lines.extend(self._make_cluster_config_lines(cluster, config_var))
         lines.extend(
             (
                 f"if ({cluster_ns}::create(endpoint, &{config_var}, esp_matter::CLUSTER_FLAG_SERVER) == nullptr)",

@@ -1,29 +1,50 @@
 """Attributes whose value can be set with `fixed_attributes`.
 
 These attributes are set once when the cluster is created and never change afterwards. Which attributes qualify can't be
-derived from the data model, so this is a curated list. Only attributes that belong to a feature are supported so far.
+derived from the data model, so this is a curated list.
 """
 
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 import esphome.config_validation as cv
+
+from .units import percentage
 
 if TYPE_CHECKING:
     from .attributes import Attribute
     from .clusters import Cluster
 
-# cluster conf_key -> attribute conf_key -> spec name of the feature that creates the attribute. The attribute conf_key
-# is also the member of that feature's esp_matter config_t.
-FIXED_ATTRIBUTES: dict[str, dict[str, str]] = {
+
+@dataclass(frozen=True, slots=True)
+class FixedAttribute:
+    # Spec name of the feature that creates the attribute, or None if it's created together with the cluster. The
+    # attribute conf_key is also the member of the esp_matter config_t of that feature or cluster.
+    feature: str | None = None
+    # Overrides the validator that is derived from the data model.
+    validator: Callable[[Any], Any] | None = None
+
+
+_LEVEL = FixedAttribute(validator=cv.All(percentage(), cv.int_range(min=1, max=254)))
+
+# Keys are cluster and attribute conf_keys.
+FIXED_ATTRIBUTES: dict[str, dict[str, FixedAttribute]] = {
     "fan_control": {
-        "speed_max": "MultiSpeed",
-        "rock_support": "Rocking",
-        "wind_support": "Wind",
+        "speed_max": FixedAttribute("MultiSpeed"),
+        "rock_support": FixedAttribute("Rocking"),
+        "wind_support": FixedAttribute("Wind"),
+    },
+    "level_control": {
+        "min_level": _LEVEL,
+        "max_level": _LEVEL,
     },
 }
 
 
-def _validator(attribute: "Attribute"):
+def _validator(attribute: "Attribute", fixed_attribute: FixedAttribute):
+    if fixed_attribute.validator is not None:
+        return fixed_attribute.validator
     if attribute.bitmap_masks:
         return cv.All(
             cv.ensure_list(cv.one_of(*attribute.bitmap_masks, lower=True)),
@@ -44,8 +65,10 @@ def fixed_attribute_to_cpp(attribute: "Attribute", value: int | list[str]) -> st
 def fixed_attributes_schema(*clusters: "Cluster"):
     """Schema of `fixed_attributes` for the given clusters, or None if they don't have any."""
     options = {
-        cv.Optional(name): _validator(cluster.get_attribute_by_conf_key(name))
+        cv.Optional(name): _validator(
+            cluster.get_attribute_by_conf_key(name), fixed_attribute
+        )
         for cluster in clusters
-        for name in FIXED_ATTRIBUTES.get(cluster.conf_key, {})
+        for name, fixed_attribute in FIXED_ATTRIBUTES.get(cluster.conf_key, {}).items()
     }
     return cv.Schema(options) if options else None

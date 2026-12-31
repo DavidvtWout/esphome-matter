@@ -68,8 +68,9 @@ matter:
     4:
       dimmable_light:
         light_id: dimmable_status_light
-        min_level: 10%
-        max_level: 90%
+        fixed_attributes:
+          min_level: 10%
+          max_level: 90%
     5:
       id: generic_switch_endpoint
       generic_switch:
