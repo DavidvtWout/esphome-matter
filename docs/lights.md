@@ -24,9 +24,10 @@ matter:
         light_id: some_light
         #  It can be useful to set a higher minimum, for example when a low brightness
         #  turns off the light completely. The native Matter level range is 1-254, but
-        #  percentages are also valid for the min_level and max_level options.
-        # min_level: 1
-        # max_level: 254
+        #  percentages are also valid for min_level and max_level.
+        # fixed_attributes:
+        #   min_level: 1
+        #   max_level: 254
 
 lights:
   - id: some_light

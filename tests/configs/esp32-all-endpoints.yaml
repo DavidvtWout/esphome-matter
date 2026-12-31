@@ -68,8 +68,9 @@ matter:
     4:
       dimmable_light:
         light_id: dimmable_status_light
-        min_level: 10%
-        max_level: 90%
+        fixed_attributes:
+          min_level: 10%
+          max_level: 90%
     5:
       id: generic_switch_endpoint
       generic_switch:
@@ -99,6 +100,24 @@ matter:
           - radar
     105:
       fan:
+        with_features:
+          - multi_speed
+          - rocking
+          - wind
+        fixed_attributes:
+          speed_max: 5
+          rock_support: [rock_left_right, rock_up_down]
+          wind_support: [sleep_wind, natural_wind]
+    106:
+      room_air_conditioner:
+      clusters:
+        fan_control:
+          with_features:
+            - multi_speed
+            - rocking
+          fixed_attributes:
+            speed_max: 5
+            rock_support: [rock_left_right, rock_up_down]
 
 binary_sensor:
   - platform: template

@@ -19,7 +19,10 @@ class Attribute:
     name: str  # CamelCase
     conf_key: str  # snake_case
     type: str
-    # max: int | None = None
+    min: int | None = None
+    max: int | None = None
+    # Named bits of a bitmap attribute.
+    bitmap_masks: dict[str, int] | None = field(default=None, compare=False, hash=False)
     # is_nullable: bool = False
     writable: bool = False
     optional: bool = False
@@ -36,6 +39,9 @@ class Attribute:
             name=name,
             conf_key=snake_case(name),
             type=data["type"],
+            min=data.get("min"),
+            max=data.get("max"),
+            bitmap_masks=data.get("bitmap_masks"),
             writable=data.get("writable", False),
             optional=data.get("optional", False),
             server=data.get("server", False),

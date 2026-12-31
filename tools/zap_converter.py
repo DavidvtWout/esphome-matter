@@ -732,6 +732,16 @@ class FieldResolver:
         )
         return enum.type if enum else type_name
 
+    def bitmap_masks(self, cluster_id: int, type_name: str) -> dict | None:
+        """Return the named bits of a bitmap type, or None for other types."""
+        bitmap = self.cluster_bitmaps.get(cluster_id, {}).get(type_name)
+        if bitmap is None:
+            return None
+        return {
+            camel_case_to_snake_case(name): value
+            for name, value in bitmap.items.items()
+        }
+
     def resolve(self, cluster_id: int, item: CommandArg) -> dict:
         item_type = item.type
         enum = self.cluster_enums.get(cluster_id, {}).get(item_type)
@@ -937,6 +947,7 @@ def post_process_clusters(
                     "writable": attr.writable,
                     "optional": attr.optional,
                     "default": attr.default,
+                    "bitmap_masks": resolver.bitmap_masks(cluster.id, attr.type),
                     "conformance": attr.conformance,
                 }
             )

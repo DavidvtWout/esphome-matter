@@ -8,14 +8,14 @@ data model, which is the one we use) and connectedhomeip, not by trying every at
 
 | Group                                                                                       | Attributes |
 | ------------------------------------------------------------------------------------------- | ---------: |
-| **Can be set**                                                                              |    **289** |
+| **Can be set**                                                                              |    **291** |
 | [Stored by esp-matter](#stored-by-esp-matter)                                               |        250 |
-| [Writable attributes of code-driven clusters](#writable-attributes-of-code-driven-clusters) |         15 |
+| [Writable attributes of code-driven clusters](#writable-attributes-of-code-driven-clusters) |         17 |
 | [Set with a typed setter](#set-with-a-typed-setter)                                         |         24 |
-| **Can't be set**                                                                            |    **737** |
+| **Can't be set**                                                                            |    **735** |
 | [Needs a delegate](#needs-a-delegate)                                                       |        228 |
 | [Optional attribute that we can't create yet](#optional-attribute-that-we-cant-create-yet)  |        124 |
-| [Needs more than a value](#needs-more-than-a-value)                                         |         13 |
+| [Needs more than a value](#needs-more-than-a-value)                                         |         11 |
 | [List or struct](#list-or-struct)                                                           |         78 |
 | [Octet string](#octet-string)                                                               |         10 |
 | [Needs a server object from the application](#needs-a-server-object-from-the-application)   |         20 |
@@ -114,9 +114,11 @@ Some of these are only created by specific device types. `bat_voltage`, `bat_per
 - `network_commissioning`: `interface_enabled`
 - `boolean_state_configuration`: `current_sensitivity_level`
 - `valve_configurationand_control`: `default_open_duration`
-- `fan_control`: `fan_mode`, `percent_setting`, `speed_setting`, `airflow_direction`
+- `fan_control`: `fan_mode`, `percent_setting`, `speed_setting`, `rock_setting`, `wind_setting`, `airflow_direction`
 
-`speed_setting` can't be higher than `speed_max`, which is always 10 because we can't configure it yet.
+`speed_setting` can't be higher than `speed_max`, which is 10 by default. `rock_setting` and `wind_setting` can only
+have the values in `rock_support` and `wind_support`, which are empty by default. `speed_max`, `rock_support` and
+`wind_support` can be set with [`fixed_attributes`](../clusters.md#fixed-attributes).
 
 ## Set with a typed setter
 
@@ -229,8 +231,6 @@ connectedhomeip has a function to change these, but only calling it with the new
 
 - `temperature_control.temperature_setpoint`: must be between `min_temperature` and `max_temperature`. We can't
   configure those yet and esp-matter's defaults only allow 0 to 0.1 °C.
-- `fan_control.rock_setting` and `fan_control.wind_setting`: must be supported according to `rock_support` and
-  `wind_support`. We can't configure those yet and by default nothing is supported.
 - `boolean_state_configuration.alarms_active`: a controller must have enabled the alarm. That's only possible for the
   alarms in `alarms_supported`, which is empty by default and can't be configured yet.
 - `soil_measurement.soil_moisture_measured_value`: has to be within the measurement limits. esphome-matter doesn't set
@@ -312,7 +312,8 @@ These clusters don't have a delegate, but their values come from an object that 
 ## Fixed when the cluster is created
 
 These describe the device and don't change while it runs. They need configuration options instead of
-`matter.set_attribute`.
+`matter.set_attribute`. So far, only `speed_max`, `rock_support` and `wind_support` can be configured, with
+[`fixed_attributes`](../clusters.md#fixed-attributes).
 
 - `identify`: `identify_type`
 - `groups`: `name_support`
