@@ -152,9 +152,7 @@ class DeviceType:
                 cv.one_of(*(feature.conf_key for feature in self.get_features()))
             )
 
-        if fixed_attributes := fixed_attributes_schema(
-            *(cluster.conf_key for cluster in self.server_clusters)
-        ):
+        if fixed_attributes := fixed_attributes_schema(*self.server_clusters):
             schema[cv.Optional(CONF_FIXED_ATTRIBUTES)] = fixed_attributes
 
         # TODO: replace with something better

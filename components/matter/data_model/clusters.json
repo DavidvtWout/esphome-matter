@@ -85,7 +85,10 @@
         "server": true,
         "max": 128,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "group_names": 128
+        }
       }
     },
     "commands": {
@@ -552,7 +555,11 @@
         "server": true,
         "max": 3,
         "writable": true,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "execute_if_off": 1,
+          "couple_color_temp_to_level": 2
+        }
       },
       "16384": {
         "define": "START_UP_CURRENT_LEVEL",
@@ -3612,6 +3619,13 @@
         "max": 31,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "is_border_router_capable": 1,
+          "is_router_capable": 2,
+          "is_sleepy_end_device_capable": 4,
+          "is_full_thread_device": 8,
+          "is_synchronized_sleepy_end_device_capable": 16
+        },
         "conformance": {
           "mandatory": {
             "feature": "TH"
@@ -7490,6 +7504,25 @@
         "writable": false,
         "optional": true,
         "default": "0x00000000",
+        "bitmap_masks": {
+          "power_cycle": 1,
+          "settings_menu": 2,
+          "custom_instruction": 4,
+          "device_manual": 8,
+          "actuate_sensor": 16,
+          "actuate_sensor_seconds": 32,
+          "actuate_sensor_times": 64,
+          "actuate_sensor_lights_blink": 128,
+          "reset_button": 256,
+          "reset_button_lights_blink": 512,
+          "reset_button_seconds": 1024,
+          "reset_button_times": 2048,
+          "setup_button": 4096,
+          "setup_button_seconds": 8192,
+          "setup_button_lights_blink": 16384,
+          "setup_button_times": 32768,
+          "app_defined_button": 65536
+        },
         "conformance": {
           "mandatory": {
             "feature": "UAT"
@@ -8085,7 +8118,10 @@
         "server": true,
         "max": 1,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "door_open": 1
+        }
       },
       "2": {
         "define": "STATE",
@@ -8094,7 +8130,10 @@
         "server": true,
         "max": 1,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "door_open": 1
+        }
       },
       "3": {
         "define": "SUPPORTED",
@@ -8103,7 +8142,10 @@
         "server": true,
         "max": 1,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "door_open": 1
+        }
       }
     },
     "events": {
@@ -10233,6 +10275,10 @@
         "max": 3,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "visual": 1,
+          "audible": 2
+        },
         "conformance": {
           "mandatory": {
             "or": [
@@ -10254,6 +10300,10 @@
         "max": 3,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "visual": 1,
+          "audible": 2
+        },
         "conformance": {
           "mandatory": {
             "feature": "SPRS"
@@ -10268,6 +10318,10 @@
         "max": 3,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "visual": 1,
+          "audible": 2
+        },
         "conformance": {
           "optional": {
             "or": [
@@ -10289,6 +10343,10 @@
         "max": 3,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "visual": 1,
+          "audible": 2
+        },
         "conformance": {
           "mandatory": {
             "or": [
@@ -10311,6 +10369,9 @@
         "writable": false,
         "optional": true,
         "default": "0",
+        "bitmap_masks": {
+          "general_fault": 1
+        },
         "conformance": {
           "optional": true
         }
@@ -10565,6 +10626,14 @@
         "writable": false,
         "optional": true,
         "default": "0x0000",
+        "bitmap_masks": {
+          "general_fault": 1,
+          "blocked": 2,
+          "leaking": 4,
+          "not_connected": 8,
+          "short_circuit": 16,
+          "current_exceeded": 32
+        },
         "conformance": {
           "optional": true
         }
@@ -11539,6 +11608,13 @@
         "writable": false,
         "optional": false,
         "default": "0x00",
+        "bitmap_masks": {
+          "immersion_element1": 1,
+          "immersion_element2": 2,
+          "heat_pump": 4,
+          "boiler": 8,
+          "other": 16
+        },
         "conformance": {
           "mandatory": true
         }
@@ -11553,6 +11629,13 @@
         "writable": false,
         "optional": false,
         "default": "0x00",
+        "bitmap_masks": {
+          "immersion_element1": 1,
+          "immersion_element2": 2,
+          "heat_pump": 4,
+          "boiler": 8,
+          "other": 16
+        },
         "conformance": {
           "mandatory": true
         }
@@ -14208,6 +14291,11 @@
         "max": 7,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "single": 1,
+          "dual": 2,
+          "tri": 4
+        },
         "conformance": {
           "mandatory": {
             "feature": "USR"
@@ -14289,7 +14377,14 @@
         "server": true,
         "max": 31,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "normal": 1,
+          "vacation": 2,
+          "privacy": 4,
+          "no_remote_lock_unlock": 8,
+          "passage": 16
+        }
       },
       "39": {
         "define": "DEFAULT_CONFIGURATION_REGISTER",
@@ -14300,6 +14395,14 @@
         "writable": false,
         "optional": true,
         "default": "0",
+        "bitmap_masks": {
+          "enable_local_programming_enabled": 1,
+          "keypad_interface_default_access_enabled": 2,
+          "remote_interface_default_access_is_enabled": 4,
+          "sound_enabled": 32,
+          "auto_relock_time_set": 64,
+          "led_settings_set": 128
+        },
         "conformance": {
           "optional": true
         }
@@ -14361,6 +14464,12 @@
         "writable": true,
         "optional": true,
         "default": "0",
+        "bitmap_masks": {
+          "add_users_credentials_schedules_locally": 1,
+          "modify_users_credentials_schedules_locally": 2,
+          "clear_users_credentials_schedules_locally": 4,
+          "adjust_lock_settings_locally": 8
+        },
         "conformance": {
           "optional": true
         }
@@ -15799,7 +15908,16 @@
         "server": true,
         "max": 127,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "operational": 1,
+          "online_reserved": 2,
+          "lift_movement_reversed": 4,
+          "lift_position_aware": 8,
+          "tilt_position_aware": 16,
+          "lift_encoder_controlled": 32,
+          "tilt_encoder_controlled": 64
+        }
       },
       "8": {
         "define": "WC_CURRENT_POSITION_LIFT_PERCENTAGE",
@@ -15850,7 +15968,12 @@
         "max": 63,
         "writable": false,
         "optional": false,
-        "default": "0x00"
+        "default": "0x00",
+        "bitmap_masks": {
+          "global": 3,
+          "lift": 12,
+          "tilt": 48
+        }
       },
       "11": {
         "define": "WC_TARGET_POSITION_LIFT_PERCENT100THS",
@@ -16079,7 +16202,13 @@
         "max": 15,
         "writable": true,
         "optional": false,
-        "default": "0x00"
+        "default": "0x00",
+        "bitmap_masks": {
+          "motor_direction_reversed": 1,
+          "calibration_mode": 2,
+          "maintenance_mode": 4,
+          "led_feedback": 8
+        }
       },
       "26": {
         "define": "WC_SAFETY_STATUS",
@@ -16090,6 +16219,20 @@
         "writable": false,
         "optional": true,
         "default": "0x0000",
+        "bitmap_masks": {
+          "remote_lockout": 1,
+          "tamper_detection": 2,
+          "failed_communication": 4,
+          "position_failure": 8,
+          "thermal_protection": 16,
+          "obstacle_detected": 32,
+          "power": 64,
+          "stop_input": 128,
+          "motor_jammed": 256,
+          "hardware_failure": 512,
+          "manual_operation": 1024,
+          "protection": 2048
+        },
         "conformance": {
           "optional": true
         }
@@ -16402,6 +16545,10 @@
         "max": 3,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "remote_latching": 1,
+          "remote_unlatching": 2
+        },
         "conformance": {
           "mandatory": {
             "feature": "LT"
@@ -16841,6 +16988,10 @@
         "max": 3,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "remote_latching": 1,
+          "remote_unlatching": 2
+        },
         "conformance": {
           "mandatory": {
             "feature": "LT"
@@ -17484,6 +17635,17 @@
         "writable": false,
         "optional": true,
         "default": "0x0000",
+        "bitmap_masks": {
+          "device_fault": 1,
+          "supply_fault": 2,
+          "speed_low": 4,
+          "speed_high": 8,
+          "local_override": 16,
+          "running": 32,
+          "remote_pressure": 64,
+          "remote_flow": 128,
+          "remote_temperature": 256
+        },
         "conformance": {
           "optional": true
         }
@@ -17881,6 +18043,9 @@
         "max": 1,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "occupied": 1
+        },
         "conformance": {
           "mandatory": {
             "feature": "OCC"
@@ -17980,6 +18145,12 @@
         "writable": true,
         "optional": true,
         "default": "0x00",
+        "bitmap_masks": {
+          "cooling_stage": 3,
+          "heating_stage": 12,
+          "heating_is_heat_pump": 16,
+          "heating_uses_fuel": 32
+        },
         "conformance": {
           "deprecated": true
         }
@@ -18159,6 +18330,11 @@
         "writable": true,
         "optional": true,
         "default": "0",
+        "bitmap_masks": {
+          "local_temperature": 1,
+          "outdoor_temperature": 2,
+          "occupancy": 4
+        },
         "conformance": {
           "optional": true
         }
@@ -18288,6 +18464,11 @@
         "writable": true,
         "optional": true,
         "default": "0",
+        "bitmap_masks": {
+          "schedule_active": 1,
+          "auto_recovery": 2,
+          "economy": 4
+        },
         "conformance": {
           "optional": true
         }
@@ -18300,6 +18481,15 @@
         "max": 127,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "heat": 1,
+          "cool": 2,
+          "fan": 4,
+          "heat_stage2": 8,
+          "cool_stage2": 16,
+          "fan_stage2": 32,
+          "fan_stage3": 64
+        },
         "conformance": {
           "optional": true
         }
@@ -18509,6 +18699,13 @@
         "writable": true,
         "optional": true,
         "default": "0",
+        "bitmap_masks": {
+          "compressor_fail": 1,
+          "room_sensor_fail": 2,
+          "outdoor_sensor_fail": 4,
+          "coil_sensor_fail": 8,
+          "fan_fail": 16
+        },
         "conformance": {
           "optional": true
         }
@@ -18766,6 +18963,16 @@
         "max": 255,
         "writable": false,
         "optional": true,
+        "bitmap_masks": {
+          "demand_response_event": 1,
+          "ongoing_hold": 2,
+          "schedule": 4,
+          "occupancy": 8,
+          "vacation_mode": 16,
+          "time_of_use_cost_savings": 32,
+          "pre_cooling_or_pre_heating": 64,
+          "conflicting_suggestions": 128
+        },
         "conformance": {
           "otherwise": [
             {
@@ -19170,6 +19377,11 @@
         "writable": false,
         "optional": true,
         "default": "0x00",
+        "bitmap_masks": {
+          "rock_left_right": 1,
+          "rock_up_down": 2,
+          "rock_round": 4
+        },
         "conformance": {
           "mandatory": {
             "feature": "RCK"
@@ -19185,6 +19397,11 @@
         "writable": true,
         "optional": true,
         "default": "0x00",
+        "bitmap_masks": {
+          "rock_left_right": 1,
+          "rock_up_down": 2,
+          "rock_round": 4
+        },
         "conformance": {
           "mandatory": {
             "feature": "RCK"
@@ -19200,6 +19417,10 @@
         "writable": false,
         "optional": true,
         "default": "0x00",
+        "bitmap_masks": {
+          "sleep_wind": 1,
+          "natural_wind": 2
+        },
         "conformance": {
           "mandatory": {
             "feature": "WND"
@@ -19215,6 +19436,10 @@
         "writable": true,
         "optional": true,
         "default": "0x00",
+        "bitmap_masks": {
+          "sleep_wind": 1,
+          "natural_wind": 2
+        },
         "conformance": {
           "mandatory": {
             "feature": "WND"
@@ -19495,7 +19720,10 @@
         "server": true,
         "max": 1,
         "writable": true,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "execute_if_off": 1
+        }
       },
       "16": {
         "define": "COLOR_CONTROL_NUMBER_OF_PRIMARIES",
@@ -20228,7 +20456,14 @@
         "server": true,
         "max": 31,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "hue_saturation": 1,
+          "enhanced_hue": 2,
+          "color_loop": 4,
+          "xy": 8,
+          "color_temperature": 16
+        }
       },
       "16395": {
         "define": "COLOR_CONTROL_COLOR_TEMP_PHYSICAL_MIN_MIREDS",
@@ -21742,6 +21977,9 @@
         "max": 1,
         "writable": false,
         "optional": false,
+        "bitmap_masks": {
+          "occupied": 1
+        },
         "chip_setter": "SetOccupancy"
       },
       "1": {
@@ -21760,7 +21998,12 @@
         "server": true,
         "max": 7,
         "writable": false,
-        "optional": false
+        "optional": false,
+        "bitmap_masks": {
+          "pir": 1,
+          "ultrasonic": 2,
+          "physical_contact": 4
+        }
       },
       "3": {
         "define": "HOLD_TIME",
@@ -29143,7 +29386,10 @@
         "max": 1,
         "writable": false,
         "optional": false,
-        "default": "0"
+        "default": "0",
+        "bitmap_masks": {
+          "fabric_synchronization": 1
+        }
       }
     },
     "commands": {

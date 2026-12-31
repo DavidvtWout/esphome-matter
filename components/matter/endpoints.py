@@ -38,7 +38,7 @@ from .data_model.device_types import (
     DeviceType,
 )
 from .data_model.events import Event
-from .data_model.fixed_attributes import FIXED_ATTRIBUTES
+from .data_model.fixed_attributes import FIXED_ATTRIBUTES, fixed_attribute_to_cpp
 from .types import MatterAttributeTrigger, MatterEndpointRef
 from .util import iter_matter_actions, maybe_empty, snake_case
 
@@ -342,9 +342,7 @@ class Endpoint:
 
             selected_codes = self._configured_feature_codes(cluster) | inferred_codes
             for name in self._fixed_attributes(cluster):
-                feature = cluster.get_feature(
-                    FIXED_ATTRIBUTES[cluster.conf_key][name].feature
-                )
+                feature = cluster.get_feature(FIXED_ATTRIBUTES[cluster.conf_key][name])
                 if feature.code not in selected_codes:
                     raise cv.Invalid(
                         f"Matter endpoint {self._endpoint_id} sets the fixed attribute "
@@ -476,7 +474,7 @@ class Endpoint:
         fixed_attributes = {
             name: value
             for name, value in self._fixed_attributes(cluster).items()
-            if FIXED_ATTRIBUTES[cluster.conf_key][name].feature == feature.name
+            if FIXED_ATTRIBUTES[cluster.conf_key][name] == feature.name
         }
         if not fixed_attributes:
             return [
@@ -485,8 +483,10 @@ class Endpoint:
             ]
         lines = ["{", f"  {feature_ns}::config_t feature_config{{}};"]
         for name, value in fixed_attributes.items():
-            to_cpp = FIXED_ATTRIBUTES[cluster.conf_key][name].to_cpp
-            lines.append(f"  feature_config.{name} = {to_cpp(value)};")
+            attribute = cluster.get_attribute_by_conf_key(name)
+            lines.append(
+                f"  feature_config.{name} = {fixed_attribute_to_cpp(attribute, value)};"
+            )
         lines.extend(
             (
                 f"  if ({feature_ns}::add({cluster_var}, &feature_config) != ESP_OK)",
