@@ -38,6 +38,7 @@ from .data_model.device_types import (
     DeviceType,
 )
 from .data_model.events import Event
+from .data_model.fixed_attributes import FIXED_ATTRIBUTES
 from .types import MatterAttributeTrigger, MatterEndpointRef
 from .util import iter_matter_actions, maybe_empty, snake_case
 
@@ -140,6 +141,43 @@ class Endpoint:
     def register_usage(self, cluster: Cluster, usage: Attribute | Event) -> None:
         self.usages.append((cluster, usage))
 
+    def _fixed_attributes(self, cluster: Cluster) -> dict:
+        """The `fixed_attributes` of a cluster, from both `clusters:` and the device types."""
+        known = FIXED_ATTRIBUTES.get(cluster.conf_key, {})
+        configs = [self._config[CONF_CLUSTERS].get(cluster.conf_key)]
+        configs.extend(
+            device_config
+            for config_key, device_config in self._config.items()
+            if (device_type := DEVICE_TYPES_BY_CONF_KEY.get(config_key))
+            and any(c.id == cluster.id for c in device_type.server_clusters)
+        )
+        values = {}
+        for config in configs:
+            for name, value in (config or {}).get(CONF_FIXED_ATTRIBUTES, {}).items():
+                if name not in known:
+                    continue
+                if values.setdefault(name, value) != value:
+                    raise cv.Invalid(
+                        f"Matter endpoint {self._endpoint_id} has different "
+                        f"values for the fixed attribute {cluster.conf_key}.{name}"
+                    )
+        return values
+
+    def _configured_feature_codes(self, cluster: Cluster) -> set[str]:
+        """Codes of the features that are listed in a `with_features` option."""
+        configs = [self._config[CONF_CLUSTERS].get(cluster.conf_key)]
+        configs.extend(
+            device_config
+            for config_key, device_config in self._config.items()
+            if config_key in DEVICE_TYPES_BY_CONF_KEY
+        )
+        return {
+            feature.code
+            for config in configs
+            for feature_name in (config or {}).get(CONF_WITH_FEATURES, ())
+            if (feature := cluster.get_feature(feature_name)) is not None
+        }
+
     def _cluster_state(self, cluster: Cluster):
         enabled_codes = set()
         cluster_present = False
@@ -223,9 +261,13 @@ class Endpoint:
                 continue
             configured_features = device_config.get(CONF_WITH_FEATURES, ())
             for cluster in device_type.server_clusters:
-                if cluster.required or any(
-                    cluster.get_feature(feature_name) is not None
-                    for feature_name in configured_features
+                if (
+                    cluster.required
+                    or any(
+                        cluster.get_feature(feature_name) is not None
+                        for feature_name in configured_features
+                    )
+                    or self._fixed_attributes(cluster)
                 ):
                     clusters_by_id[cluster.id] = cluster
 
@@ -235,7 +277,10 @@ class Endpoint:
                 cluster
             )
             if not cluster_present:
-                usage_names = ", ".join(usage.name for usage in usages)
+                usage_names = ", ".join(
+                    [usage.name for usage in usages]
+                    + list(self._fixed_attributes(cluster))
+                )
                 raise cv.Invalid(
                     f"Matter endpoint {self._endpoint_id} does not contain the "
                     f"'{cluster.name}' cluster required by: {usage_names}"
@@ -293,6 +338,18 @@ class Endpoint:
                         f"Matter endpoint {self._endpoint_id} needs {quantity} "
                         f"{choice.min} of these features for the '{cluster.name}' "
                         f"cluster: {names}. Add it to `{CONF_WITH_FEATURES}`."
+                    )
+
+            selected_codes = self._configured_feature_codes(cluster) | inferred_codes
+            for name in self._fixed_attributes(cluster):
+                feature = cluster.get_feature(
+                    FIXED_ATTRIBUTES[cluster.conf_key][name].feature
+                )
+                if feature.code not in selected_codes:
+                    raise cv.Invalid(
+                        f"Matter endpoint {self._endpoint_id} sets the fixed attribute "
+                        f"{cluster.conf_key}.{name}, which needs the feature "
+                        f"'{feature.conf_key}'. Add it to `{CONF_WITH_FEATURES}`."
                     )
 
             cluster_config = self._cluster_configs[cluster.conf_key]
@@ -412,6 +469,32 @@ class Endpoint:
                 if feature := cluster.get_feature(enabled_feature):
                     cluster_config = self._cluster_configs[cluster.conf_key]
                     cluster_config.enabled_features[feature.name] = True
+
+    def _make_add_feature_lines(self, cluster: Cluster, feature, cluster_var: str):
+        """Lines that add a feature to an already created cluster."""
+        feature_ns = f"esp_matter::cluster::{cluster.espm_namespace}::feature::{feature.namespace}"
+        fixed_attributes = {
+            name: value
+            for name, value in self._fixed_attributes(cluster).items()
+            if FIXED_ATTRIBUTES[cluster.conf_key][name].feature == feature.name
+        }
+        if not fixed_attributes:
+            return [
+                f"if (esphome::matter::add_feature({cluster_var}, {feature_ns}::add) != ESP_OK)",
+                "  return false;",
+            ]
+        lines = ["{", f"  {feature_ns}::config_t feature_config{{}};"]
+        for name, value in fixed_attributes.items():
+            to_cpp = FIXED_ATTRIBUTES[cluster.conf_key][name].to_cpp
+            lines.append(f"  feature_config.{name} = {to_cpp(value)};")
+        lines.extend(
+            (
+                f"  if ({feature_ns}::add({cluster_var}, &feature_config) != ESP_OK)",
+                "    return false;",
+                "}",
+            )
+        )
+        return lines
 
     def _make_device_type_lines(self, device_type: DeviceType, index: int):
         config_var = f"device_config_{index}"
@@ -546,10 +629,7 @@ class Endpoint:
             )
             for feature in features:
                 lines.extend(
-                    (
-                        f"if (esphome::matter::add_feature({cluster_var}, esp_matter::cluster::{cluster.espm_namespace}::feature::{feature.namespace}::add) != ESP_OK)",
-                        "  return false;",
-                    )
+                    self._make_add_feature_lines(cluster, feature, cluster_var)
                 )
 
         lines.extend(("return true;", "}"))

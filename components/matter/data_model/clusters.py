@@ -5,12 +5,13 @@ from pathlib import Path
 
 import esphome.config_validation as cv
 
-from ..const import CONF_WITH_FEATURES
+from ..const import CONF_FIXED_ATTRIBUTES, CONF_WITH_FEATURES
 from ..util import snake_case
 from .attributes import Attribute
 from .commands import Command
 from .conformance import Conformance
 from .events import Event
+from .fixed_attributes import fixed_attributes_schema
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -192,6 +193,8 @@ class Cluster:
             schema[cv.Optional(CONF_WITH_FEATURES, default=list)] = cv.ensure_list(
                 cv.one_of(*(feature.conf_key for feature in self.features))
             )
+        if fixed_attributes := fixed_attributes_schema(self.conf_key):
+            schema[cv.Optional(CONF_FIXED_ATTRIBUTES)] = fixed_attributes
         return schema
 
     def feature_flags_expression(self, features: list[Feature]) -> str | None:

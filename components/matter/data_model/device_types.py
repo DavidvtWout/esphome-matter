@@ -8,11 +8,17 @@ from esphome.components import light
 import esphome.config_validation as cv
 from esphome.const import CONF_LIGHT_ID
 
-from ..const import CONF_MAX_LEVEL, CONF_MIN_LEVEL, CONF_WITH_FEATURES
+from ..const import (
+    CONF_FIXED_ATTRIBUTES,
+    CONF_MAX_LEVEL,
+    CONF_MIN_LEVEL,
+    CONF_WITH_FEATURES,
+)
 from ..util import maybe_empty
 from .attributes import SENSOR_ATTRIBUTES, SensorAttribute
 from .clusters import CLUSTERS_BY_ID, Cluster, Feature
 from .conformance import Conformance
+from .fixed_attributes import fixed_attributes_schema
 from .units import percentage
 
 _LOGGER = logging.getLogger(__name__)
@@ -145,6 +151,11 @@ class DeviceType:
             schema[cv.Optional(CONF_WITH_FEATURES, default=list)] = cv.ensure_list(
                 cv.one_of(*(feature.conf_key for feature in self.get_features()))
             )
+
+        if fixed_attributes := fixed_attributes_schema(
+            *(cluster.conf_key for cluster in self.server_clusters)
+        ):
+            schema[cv.Optional(CONF_FIXED_ATTRIBUTES)] = fixed_attributes
 
         # TODO: replace with something better
         if self.name.endswith("light"):

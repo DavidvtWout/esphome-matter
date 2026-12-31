@@ -29,6 +29,7 @@ CONF_CLUSTERS = "clusters"
 CONF_WITH_FEATURES = "with_features"
 CONF_MIN_LEVEL = "min_level"
 CONF_MAX_LEVEL = "max_level"
+CONF_FIXED_ATTRIBUTES = "fixed_attributes"
 CONF_ON_ATTRIBUTE = "on_attribute"
 
 # Actions
