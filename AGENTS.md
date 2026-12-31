@@ -108,9 +108,9 @@ listed anywhere by hand. One cluster has several independent spellings: `conf_ke
    Matter conformance rules (`data_model/conformance.py`) to infer which cluster features those usages need. The result
    is kept in `CORE.data["matter"]["endpoints"]` for codegen.
 2. **Codegen** (`Endpoint.register`) emits one C++ lambda per endpoint that creates its device types, clusters and
-   features through the esp-matter API. "Choice" features must be in the `feature_flags` of the cluster config at
-   creation; other features are added afterwards. The docstring of `Endpoint.register` explains the esp-matter quirks
-   behind this.
+   features through the esp-matter API. If a cluster has "choice" features, all of its features must be in the
+   `feature_flags` of the cluster config at creation. The features of other clusters are added afterwards. The docstring
+   of `Endpoint.register` explains the esp-matter quirks behind this.
 3. `register_endpoints` sets every `CONFIG_SUPPORT_*_CLUSTER` sdkconfig option explicitly, so unused clusters aren't
    compiled. A few are always enabled because esp-matter doesn't guard them properly.
 4. **Boot** (`MatterComponent::setup`) loads or generates the commissioning data in NVS, creates the node, runs the
