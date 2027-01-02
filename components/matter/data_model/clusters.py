@@ -215,7 +215,7 @@ class Cluster:
 
 
 def _load_clusters(
-    clusters_file: Path = Path(__file__).resolve().parent / "clusters.json",
+    clusters_file: Path = Path(__file__).resolve().parent / "data" / "clusters.json",
 ) -> tuple[Cluster, ...]:
     clusters: list[Cluster] = []
     with Path(clusters_file).open() as file:

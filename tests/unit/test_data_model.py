@@ -6,14 +6,14 @@ import pytest
 from components.matter.data_model.attributes import attribute_value_type
 from components.matter.data_model.clusters import CLUSTERS
 
-DATA_MODEL_DIR = Path(__file__).parents[2] / "components" / "matter" / "data_model"
+DATA_DIR = Path(__file__).parents[2] / "components" / "matter" / "data_model" / "data"
 
 
 @pytest.fixture(scope="module")
 def data_model() -> tuple[dict, dict]:
-    with Path(DATA_MODEL_DIR / "clusters.json").open() as file:
+    with Path(DATA_DIR / "clusters.json").open() as file:
         clusters = json.load(file)
-    with Path(DATA_MODEL_DIR / "device_types.json").open() as file:
+    with Path(DATA_DIR / "device_types.json").open() as file:
         device_types = json.load(file)
     return clusters, device_types
 

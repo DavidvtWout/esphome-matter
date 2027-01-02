@@ -3,8 +3,8 @@
 This is an overview of the attributes that the [`matter.set_attribute`](../actions.md#set_attribute) action can and
 can't set. It covers the 1026 server attributes in our data model, and uses the names from the YAML config.
 
-It was made by comparing `components/matter/data_model/clusters.json` with the sources of esp-matter 1.6.1 (its _legacy_
-data model, which is the one we use) and connectedhomeip, not by trying every attribute on a device.
+It was made by comparing `components/matter/data_model/data/clusters.json` with the sources of esp-matter 1.6.1 (its
+_legacy_ data model, which is the one we use) and connectedhomeip, not by trying every attribute on a device.
 
 | Group                                                                                       | Attributes |
 | ------------------------------------------------------------------------------------------- | ---------: |
@@ -31,7 +31,7 @@ Not included are the global attributes such as `feature_map`, which can never be
 ## How an attribute is set
 
 `matter.set_attribute` calls `esp_matter::attribute::update()`, except for attributes that have a `chip_setter` in
-`components/matter/data_model/overrides.yaml`. What `update()` does depends on who owns the value:
+`components/matter/data_model/data/overrides.yaml`. What `update()` does depends on who owns the value:
 
 - For most older clusters, esp-matter stores the value itself. `update()` works for all of these attributes, unless
   esp-matter has marked one as managed internally.

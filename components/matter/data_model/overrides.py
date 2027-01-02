@@ -12,7 +12,7 @@ try:
 except ImportError:
     from yaml import SafeLoader
 
-with (Path(__file__).resolve().parent / "overrides.yaml").open(
+with (Path(__file__).resolve().parent / "data" / "overrides.yaml").open(
     encoding="utf-8"
 ) as file:
     _OVERRIDES: dict[str, dict] = yaml.load(file, Loader=SafeLoader)

@@ -92,7 +92,6 @@ clusters:
     features:
       HS:
         esp_matter_namespace: hue_saturation
-    # Hue and saturation go up to 254, but the enhanced commands and the colour loop use a 16-bit hue.
     commands:
       0x00: # MoveToHue
         args:

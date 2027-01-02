@@ -1368,7 +1368,7 @@ def parse_args() -> argparse.Namespace:
         "output_path",
         nargs="?",
         type=Path,
-        default=Path("../components/matter/data_model"),
+        default=Path("../components/matter/data_model/data"),
         help="output path",
     )
     return parser.parse_args()
