@@ -250,7 +250,9 @@ DEVICE_TYPE_OVERRIDES = {
 
 
 def _load_device_types(
-    device_types_file: Path = Path(__file__).resolve().parent / "device_types.json",
+    device_types_file: Path = Path(__file__).resolve().parent
+    / "data"
+    / "device_types.json",
 ) -> tuple[DeviceType, ...]:
     device_types: list[DeviceType] = []
 

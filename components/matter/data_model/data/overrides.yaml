@@ -1,0 +1,394 @@
+# Corrections and additions for the generated data model. overrides.py merges them into the contents of clusters.json
+# when ESPHome loads the component, so tools/zap_converter.py only has to run again when the generated documentation has
+# to change. The documentation contains the defaults of command arguments.
+#
+# Clusters, attributes and commands use their ID, because names sometimes change between Matter versions. Nothing checks
+# the names in the comments, so make sure that they belong to the ID. Features use their code and command arguments their
+# name, because their IDs are less reliable: bits of features have moved, and some arguments have a wrong ID upstream.
+#
+# Clusters are sorted by ID, except for a few that are kept together with a related cluster.
+#
+# Any key of the generated data can be overridden. The following keys only exist here:
+#
+# - sdkconfig_option: the option that enables the cluster in esp-matter.
+# - esp_matter_namespace: the C++ namespace of a cluster or feature in esp-matter.
+# - chip_fqn, chip_include: the connectedhomeip class of the cluster and the path of its header. The header is null for
+#   clusters that don't need the class. Only attributes with a `chip_setter` use these.
+# - chip_setter: the function of that class that sets the attribute. Needed for read-only attributes of code-driven
+#   clusters, because esp-matter can't change these.
+# - unit, multiplier: the unit that a command argument accepts (see units.py), and what a value in that unit is
+#   multiplied by to get the Matter value.
+#
+# `sdkconfig_option`, `esp_matter_namespace`, `chip_fqn` and `chip_include` are derived from the name of the cluster or
+# feature when they aren't listed here.
+
+clusters:
+  0x0003: # Identify
+    commands:
+      0x00: # Identify
+        args:
+          - name: IdentifyTime
+            unit: seconds
+
+  0x0006: # On/Off
+    commands:
+      0x42: # OnWithTimedOff
+        args:
+          - name: OnTime
+            unit: seconds
+            multiplier: 10
+          - name: OffWaitTime
+            unit: seconds
+            multiplier: 10
+
+  0x0008: # Level Control
+    chip_fqn: chip::app::Clusters::LevelControlCluster
+    chip_include: app/clusters/level-control/LevelControlCluster.h
+    commands:
+      0x00: # MoveToLevel
+        args:
+          - name: Level
+            unit: percentage
+            multiplier: 254
+          # Matter uses tenths of a second for all transition times.
+          - &transition_time
+            name: TransitionTime
+            default: 0
+            unit: seconds
+            multiplier: 10
+      0x01: # Move
+        args:
+          - name: Rate
+            unit: percentage_rate
+            multiplier: 254
+      0x02: # Step
+        args:
+          - name: StepSize
+            unit: percentage
+            multiplier: 254
+          - *transition_time
+      0x04: # MoveToLevelWithOnOff
+        args:
+          - name: Level
+            unit: percentage
+            multiplier: 254
+          - *transition_time
+      0x05: # MoveWithOnOff
+        args:
+          - name: Rate
+            unit: percentage_rate
+            multiplier: 254
+      0x06: # StepWithOnOff
+        args:
+          - name: StepSize
+            unit: percentage
+            multiplier: 254
+          - *transition_time
+
+  0x0300: # Color Control
+    # There is no ColorControlCluster. This older class isn't in a namespace.
+    chip_fqn: ColorControlServer
+    chip_include: app/clusters/color-control-server/color-control-server.h
+    features:
+      HS:
+        esp_matter_namespace: hue_saturation
+    commands:
+      0x00: # MoveToHue
+        args:
+          - name: Hue
+            unit: hue
+            multiplier: 254
+          - *transition_time
+      0x01: # MoveHue
+        args:
+          - name: Rate
+            unit: hue_rate
+            multiplier: 254
+      0x02: # StepHue
+        args:
+          - name: StepSize
+            unit: hue
+            multiplier: 254
+          - *transition_time
+      0x03: # MoveToSaturation
+        args:
+          - name: Saturation
+            unit: saturation
+            multiplier: 254
+          - *transition_time
+      0x04: # MoveSaturation
+        args:
+          - name: Rate
+            unit: saturation_rate
+            multiplier: 254
+      0x05: # StepSaturation
+        args:
+          - name: StepSize
+            unit: saturation
+            multiplier: 254
+          - *transition_time
+      0x06: # MoveToHueAndSaturation
+        args:
+          - name: Hue
+            unit: hue
+            multiplier: 254
+          - name: Saturation
+            unit: saturation
+            multiplier: 254
+          - *transition_time
+      0x07: # MoveToColor
+        args:
+          - name: ColorX
+            unit: xy_colour
+            multiplier: 65536
+          - name: ColorY
+            unit: xy_colour
+            multiplier: 65536
+          - *transition_time
+      0x08: # MoveColor
+        args:
+          - name: RateX
+            unit: xy_colour_rate
+            multiplier: 65536
+          - name: RateY
+            unit: xy_colour_rate
+            multiplier: 65536
+      0x09: # StepColor
+        args:
+          - name: StepX
+            unit: xy_colour
+            multiplier: 65536
+          - name: StepY
+            unit: xy_colour
+            multiplier: 65536
+          - *transition_time
+      0x0A: # MoveToColorTemperature
+        args:
+          - *transition_time
+      0x44: # ColorLoopSet
+        args:
+          - name: Time
+            unit: seconds
+          - name: StartHue
+            unit: hue
+            multiplier: 65535
+      0x40: # EnhancedMoveToHue
+        args:
+          - name: EnhancedHue
+            unit: hue
+            multiplier: 65535
+          - *transition_time
+      0x41: # EnhancedMoveHue
+        args:
+          - name: Rate
+            unit: hue_rate
+            multiplier: 65535
+      0x42: # EnhancedStepHue
+        args:
+          - name: StepSize
+            unit: hue
+            multiplier: 65535
+          - *transition_time
+      0x43: # EnhancedMoveToHueAndSaturation
+        args:
+          - name: EnhancedHue
+            unit: hue
+            multiplier: 65535
+          - name: Saturation
+            unit: saturation
+            multiplier: 254
+          - *transition_time
+      0x4B: # MoveColorTemperature
+        args:
+          # With 0, the light uses its own limits.
+          - &color_temperature_minimum
+            name: ColorTemperatureMinimumMireds
+            default: 0
+          - &color_temperature_maximum
+            name: ColorTemperatureMaximumMireds
+            default: 0
+      0x4C: # StepColorTemperature
+        args:
+          - *transition_time
+          - *color_temperature_minimum
+          - *color_temperature_maximum
+
+  0x001D: # Descriptor
+    chip_fqn: chip::app::Clusters::DescriptorCluster
+    chip_include: app/clusters/descriptor/DescriptorCluster.h
+    attributes:
+      0x0000: # DeviceTypeList
+        # The device types refer to it by this name, but the cluster itself calls it DEVICE_LIST.
+        define: DEVICE_TYPE_LIST
+
+  0x001E: # Binding
+    chip_fqn: chip::app::Clusters::BindingCluster
+    chip_include: app/clusters/bindings/BindingCluster.h
+
+  0x001F: # Access Control
+    chip_include: null
+
+  0x0028: # Basic Information
+    chip_include: null
+
+  0x0031: # Network Commissioning
+    chip_include: null
+
+  0x0034: # Software Diagnostics
+    chip_include: null
+
+  0x0036: # Wi-Fi Network Diagnostics
+    chip_include: null
+
+  0x0037: # Ethernet Network Diagnostics
+    chip_include: null
+
+  0x003B: # Switch
+    # `switch` is a keyword in C++.
+    esp_matter_namespace: switch_cluster
+    attributes:
+      0x0001: # CurrentPosition
+        chip_setter: SetCurrentPosition
+
+  0x003F: # Group Key Management
+    chip_include: null
+
+  0x0045: # Boolean State
+    attributes:
+      0x0000: # StateValue
+        chip_setter: SetStateValue
+
+  0x005B: # Air Quality
+    attributes:
+      0x0000: # AirQuality
+        chip_setter: SetAirQuality
+
+  0x005C: # Smoke CO Alarm
+    # connectedhomeip writes "Co" instead of "CO" here.
+    chip_fqn: chip::app::Clusters::SmokeCoAlarmCluster
+    chip_include: app/clusters/smoke-co-alarm-server/SmokeCoAlarmCluster.h
+    attributes:
+      0x0001: # SmokeState
+        chip_setter: SetSmokeState
+      0x0002: # COState
+        chip_setter: SetCOState
+      0x0003: # BatteryAlert
+        chip_setter: SetBatteryAlert
+      0x0005: # TestInProgress
+        chip_setter: SetTestInProgress
+      0x0006: # HardwareFaultAlert
+        chip_setter: SetHardwareFaultAlert
+      0x0007: # EndOfServiceAlert
+        chip_setter: SetEndOfServiceAlert
+
+  0x0061: # RVC Operational State
+    sdkconfig_option: CONFIG_SUPPORT_OPERATIONAL_STATE_RVC_CLUSTER
+
+  0x0062: # Scenes Management
+    chip_fqn: chip::app::Clusters::ScenesManagementCluster
+    chip_include: app/clusters/scenes-server/ScenesManagementCluster.h
+    sdkconfig_option: CONFIG_SUPPORT_SCENES_CLUSTER
+
+  # The filter monitoring clusters use the same class.
+  0x0071: &resource_monitoring # HEPA Filter Monitoring
+    chip_fqn: chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster
+    chip_include: app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h
+    attributes:
+      0x0000: # Condition
+        chip_setter: UpdateCondition
+      0x0002: # ChangeIndication
+        chip_setter: UpdateChangeIndication
+  0x0072: *resource_monitoring # Activated Carbon Filter Monitoring
+
+  0x0081: # Valve Configuration and Control
+    # The derived names would contain "Configurationand".
+    chip_fqn: chip::app::Clusters::ValveConfigurationAndControlCluster
+    chip_include: app/clusters/valve-configuration-and-control-server/ValveConfigurationAndControlCluster.h
+    attributes:
+      0x0004: # CurrentState
+        chip_setter: UpdateCurrentState
+      0x0006: # CurrentLevel
+        chip_setter: UpdateCurrentLevel
+
+  0x0099: # Energy EVSE
+    features:
+      SOC:
+        esp_matter_namespace: soc_reporting
+      V2X:
+        esp_matter_namespace: v2x
+
+  0x0101: # Door Lock
+    features:
+      UBOLT:
+        esp_matter_namespace: unbolting
+      WDSCH:
+        esp_matter_namespace: weekday_access_schedules
+      COTA:
+        esp_matter_namespace: credential_over_the_air_access
+
+  0x0202: # Fan Control
+    attributes:
+      0x0003: # PercentCurrent
+        chip_setter: SetPercentCurrent
+      0x0006: # SpeedCurrent
+        chip_setter: SetSpeedCurrent
+    features:
+      AUT:
+        # `auto` is a keyword in C++.
+        esp_matter_namespace: fan_auto
+
+  0x0400: # Illuminance Measurement
+    attributes:
+      0x0000: # MeasuredValue
+        chip_setter: SetMeasuredValue
+
+  0x0402: # Temperature Measurement
+    attributes:
+      0x0000: # MeasuredValue
+        chip_setter: SetMeasuredValue
+
+  0x0403: # Pressure Measurement
+    attributes:
+      0x0000: # MeasuredValue
+        chip_setter: SetMeasuredValue
+      0x0010: # ScaledValue
+        chip_setter: SetScaledValue
+
+  0x0404: # Flow Measurement
+    attributes:
+      0x0000: # MeasuredValue
+        chip_setter: SetMeasuredValue
+
+  0x0405: # Relative Humidity Measurement
+    attributes:
+      0x0000: # MeasuredValue
+        chip_setter: SetMeasuredValue
+
+  0x0406: # Occupancy Sensing
+    chip_fqn: chip::app::Clusters::OccupancySensingCluster
+    chip_include: app/clusters/occupancy-sensor-server/OccupancySensingCluster.h
+    attributes:
+      0x0000: # Occupancy
+        chip_setter: SetOccupancy
+
+  # All concentration measurement clusters use the same class.
+  0x040C: &concentration_measurement # Carbon Monoxide Concentration Measurement
+    chip_fqn: chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster
+    chip_include: app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h
+  0x040D: *concentration_measurement # Carbon Dioxide Concentration Measurement
+  0x0413: *concentration_measurement # Nitrogen Dioxide Concentration Measurement
+  0x0415: *concentration_measurement # Ozone Concentration Measurement
+  0x042A: *concentration_measurement # PM2.5 Concentration Measurement
+  0x042B: *concentration_measurement # Formaldehyde Concentration Measurement
+  0x042C: *concentration_measurement # PM1 Concentration Measurement
+  0x042D: *concentration_measurement # PM10 Concentration Measurement
+  0x042E: # Total Volatile Organic Compounds Concentration Measurement
+    <<: *concentration_measurement
+    sdkconfig_option: CONFIG_SUPPORT_TVOC_CONCENTRATION_MEASUREMENT_CLUSTER
+  0x042F: *concentration_measurement # Radon Concentration Measurement
+
+  0x0553: # WebRTC Transport Provider
+    sdkconfig_option: CONFIG_SUPPORT_WEB_RTC_TRANSPORT_PROVIDER_CLUSTER
+
+  0x0554: # WebRTC Transport Requestor
+    sdkconfig_option: CONFIG_SUPPORT_WEB_RTC_TRANSPORT_REQUESTOR_CLUSTER

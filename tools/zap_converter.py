@@ -93,6 +93,7 @@ EXCLUDED_FEATURES = {
 sys.path.insert(0, str(_DATA_MODEL_PATH))
 try:
     from conformance import Choice, Conformance
+    from overrides import apply_cluster_overrides
 finally:
     sys.path.pop(0)
 
@@ -847,68 +848,6 @@ def post_process_events(clusters: list[Cluster], resolver: FieldResolver) -> dic
     return events
 
 
-def apply_command_overrides(commands: dict, overrides: dict) -> None:
-    for cluster_name, cluster_overrides in overrides.items():
-        if cluster_name not in commands:
-            raise ValueError(f"Unknown command override cluster: {cluster_name}")
-
-        for command_name, command_overrides in cluster_overrides.items():
-            if command_name not in commands[cluster_name]:
-                raise ValueError(
-                    f"Unknown command override: {cluster_name}.{command_name}"
-                )
-
-            command = commands[cluster_name][command_name]
-            for key, value in command_overrides.items():
-                if key != "args":
-                    command[key] = value
-                    continue
-
-                args_by_name = {arg["name"]: arg for arg in command["args"]}
-                for arg_override in value:
-                    arg_name = arg_override["name"]
-                    if arg_name not in args_by_name:
-                        raise ValueError(
-                            "Unknown command argument override: "
-                            f"{cluster_name}.{command_name}.{arg_name}"
-                        )
-                    args_by_name[arg_name].update(arg_override)
-
-
-def apply_cluster_overrides(
-    clusters: dict[str, dict], overrides: dict[str, dict]
-) -> None:
-    clusters_by_name = {cluster["name"]: cluster for cluster in clusters.values()}
-    for cluster_name, override in overrides.items():
-        if cluster_name not in clusters_by_name:
-            raise ValueError(f"Unknown cluster override: {cluster_name}")
-        cluster = clusters_by_name[cluster_name]
-        for attribute_id, attribute_override in override.get("attributes", {}).items():
-            if attribute_id not in cluster.get("attributes", {}):
-                raise ValueError(
-                    f"Unknown attribute override: {cluster_name}.{attribute_id}"
-                )
-            cluster["attributes"][attribute_id].update(attribute_override)
-        features_by_code = {
-            feature["code"]: feature
-            for feature in cluster.get("features", {}).values()
-            if "code" in feature
-        }
-        for feature_code, feature_override in override.get("features", {}).items():
-            if feature_code not in features_by_code:
-                raise ValueError(
-                    f"Unknown feature override: {cluster_name}.{feature_code}"
-                )
-            features_by_code[feature_code].update(feature_override)
-        cluster.update(
-            {
-                key: value
-                for key, value in override.items()
-                if key not in ("attributes", "features")
-            }
-        )
-
-
 def post_process_clusters(
     raw_clusters: list[Cluster], commands: dict, events: dict, resolver: FieldResolver
 ) -> dict[str, dict]:
@@ -1429,7 +1368,7 @@ def parse_args() -> argparse.Namespace:
         "output_path",
         nargs="?",
         type=Path,
-        default=Path("../components/matter/data_model"),
+        default=Path("../components/matter/data_model/data"),
         help="output path",
     )
     return parser.parse_args()
@@ -1466,20 +1405,17 @@ def main():
     device_types = post_process_device_types(raw_device_types, raw_clusters)
     fixup(device_types)
 
-    with Path(args.output_path / "overrides" / "commands.json").open() as file:
-        command_overrides = json.load(file)
-    apply_command_overrides(commands, command_overrides)
     clusters = post_process_clusters(raw_clusters, commands, events, field_resolver)
-
-    with Path(args.output_path / "overrides" / "clusters.json").open() as file:
-        cluster_overrides = json.load(file)
-    apply_cluster_overrides(clusters, cluster_overrides)
 
     with Path(args.output_path / "device_types.json").open("w") as file:
         json.dump(device_types, file, indent=2)
 
     with Path(args.output_path / "clusters.json").open("w") as file:
         json.dump(clusters, file, indent=2)
+
+    # The files above don't contain the overrides, because they are merged when ESPHome loads the data model. Only the
+    # documentation needs them here. This also changes `commands`, because `clusters` refers to the same dicts.
+    apply_cluster_overrides(clusters)
 
     documentation_path = Path(__file__).resolve().parent.parent / "docs" / "generated"
     documentation_path.mkdir(parents=True, exist_ok=True)

@@ -86,20 +86,24 @@ on ESPHome's. The hooks only enforce import sorting from those rules, since the 
 
 ### Generated data model drives the YAML schema
 
-`components/matter/data_model/{clusters,device_types}.json` and `docs/generated/*.md` are generated from
-connectedhomeip's ZAP XML by `tools/zap_converter.py`. Never edit them by hand. Corrections go in
-`data_model/overrides/*.json`, or in the converter's exclusion lists for things esp-matter doesn't support. The
-converter's default paths are relative to `tools/` and expect a connectedhomeip checkout next to this repo:
+`components/matter/data_model/data/{clusters,device_types}.json` and `docs/generated/*.md` are generated from
+connectedhomeip's ZAP XML by `tools/zap_converter.py`. Never edit them by hand. Things esp-matter doesn't support go in
+the converter's exclusion lists. The converter's default paths are relative to `tools/` and expect a connectedhomeip
+checkout next to this repo. It needs PyYAML, so run it with a Python that has ESPHome installed:
 
 ```sh
-cd tools && python zap_converter.py
+cd tools && ../.venv/bin/python zap_converter.py
 ```
 
-The Python modules in `data_model/` load the JSON at import time into `CLUSTERS` and `DEVICE_TYPES`. Endpoint schemas,
+Corrections go in `data_model/data/overrides.yaml`, which explains the available keys at the top. `overrides.py` merges
+them into the generated data at import time, so they take effect without running the converter. Only changes to the
+`default` of a command argument need a new run, to update `docs/generated/`.
+
+The Python modules in `data_model/` load the data at import time into `CLUSTERS` and `DEVICE_TYPES`. Endpoint schemas,
 `on_attribute` triggers and action validation are all derived from these, so YAML keys (`conf_key`, snake_case) aren't
 listed anywhere by hand. One cluster has several independent spellings: `conf_key`, `espm_namespace` (esp-matter C++),
 `chip_fqn`/`chip_include` (CHIP C++) and `sdkconfig_option`. When a derived spelling is wrong, override it in
-`overrides/clusters.json`.
+`overrides.yaml`.
 
 ### From YAML to firmware
 
@@ -131,7 +135,7 @@ Two-way sync needs echo suppression: `synchronizing_from_matter_` for lights and
 
 esp-matter mixes _legacy_ clusters (`esp_matter::attribute::update` works) with _code-driven_ ones, where a CHIP class
 owns the value. Its read-only attributes can only be changed with a setter of the class. The setters are listed as
-`chip_setter` in `data_model/overrides/clusters.json`, and are used by both sensors and `matter.set_attribute`.
+`chip_setter` in `data_model/data/overrides.yaml`, and are used by both sensors and `matter.set_attribute`.
 
 ESPHome entities are mapped by subclasses of `MatterEndpointMappingBase` in `components/matter/entities/`.
 
