@@ -28,8 +28,7 @@
           {
             "id": 0,
             "name": "IdentifyTime",
-            "type": "int16u",
-            "unit": "seconds"
+            "type": "int16u"
           }
         ]
       },
@@ -350,17 +349,13 @@
             "id": 1,
             "name": "OnTime",
             "type": "int16u",
-            "max": 65534,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 2,
             "name": "OffWaitTime",
             "type": "int16u",
-            "max": 65534,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           }
         ],
         "conformance": {
@@ -583,18 +578,13 @@
             "id": 0,
             "name": "Level",
             "type": "int8u",
-            "max": 254,
-            "unit": "percentage",
-            "multiplier": 254
+            "max": 254
           },
           {
             "id": 1,
             "name": "TransitionTime",
             "type": "int16u",
-            "nullable": true,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "nullable": true
           },
           {
             "id": 2,
@@ -635,9 +625,7 @@
             "id": 1,
             "name": "Rate",
             "type": "int8u",
-            "nullable": true,
-            "unit": "percentage_rate",
-            "multiplier": 254
+            "nullable": true
           },
           {
             "id": 2,
@@ -677,18 +665,13 @@
           {
             "id": 1,
             "name": "StepSize",
-            "type": "int8u",
-            "unit": "percentage",
-            "multiplier": 254
+            "type": "int8u"
           },
           {
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "nullable": true,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "nullable": true
           },
           {
             "id": 3,
@@ -744,18 +727,13 @@
             "id": 0,
             "name": "Level",
             "type": "int8u",
-            "max": 254,
-            "unit": "percentage",
-            "multiplier": 254
+            "max": 254
           },
           {
             "id": 1,
             "name": "TransitionTime",
             "type": "int16u",
-            "nullable": true,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "nullable": true
           },
           {
             "id": 2,
@@ -796,9 +774,7 @@
             "id": 1,
             "name": "Rate",
             "type": "int8u",
-            "nullable": true,
-            "unit": "percentage_rate",
-            "multiplier": 254
+            "nullable": true
           },
           {
             "id": 2,
@@ -838,18 +814,13 @@
           {
             "id": 1,
             "name": "StepSize",
-            "type": "int8u",
-            "unit": "percentage",
-            "multiplier": 254
+            "type": "int8u"
           },
           {
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "nullable": true,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "nullable": true
           },
           {
             "id": 3,
@@ -913,9 +884,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::LevelControlCluster",
-    "chip_include": "#include <app/clusters/level-control/LevelControlCluster.h>"
+    }
   },
   "29": {
     "name": "Descriptor",
@@ -931,7 +900,7 @@
     },
     "attributes": {
       "0": {
-        "define": "DEVICE_TYPE_LIST",
+        "define": "DEVICE_LIST",
         "name": "DeviceTypeList",
         "type": "array",
         "server": true,
@@ -993,9 +962,7 @@
           ]
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::DescriptorCluster",
-    "chip_include": "#include <app/clusters/descriptor/DescriptorCluster.h>"
+    }
   },
   "30": {
     "name": "Binding",
@@ -1009,9 +976,7 @@
         "writable": true,
         "optional": false
       }
-    },
-    "chip_fqn": "chip::app::Clusters::BindingCluster",
-    "chip_include": "#include <app/clusters/bindings/BindingCluster.h>"
+    }
   },
   "31": {
     "name": "Access Control",
@@ -1411,8 +1376,7 @@
           ]
         }
       }
-    },
-    "chip_include": null
+    }
   },
   "37": {
     "name": "Actions",
@@ -2153,8 +2117,7 @@
           }
         }
       }
-    },
-    "chip_include": null
+    }
   },
   "41": {
     "name": "OTA Software Update Provider",
@@ -3879,8 +3842,7 @@
           ]
         }
       }
-    },
-    "chip_include": null
+    }
   },
   "50": {
     "name": "Diagnostic Logs",
@@ -4349,8 +4311,7 @@
           "optional": true
         }
       }
-    },
-    "chip_include": null
+    }
   },
   "53": {
     "name": "Thread Network Diagnostics",
@@ -5522,8 +5483,7 @@
           "optional": true
         }
       }
-    },
-    "chip_include": null
+    }
   },
   "55": {
     "name": "Ethernet Network Diagnostics",
@@ -5680,8 +5640,7 @@
           }
         }
       }
-    },
-    "chip_include": null
+    }
   },
   "56": {
     "name": "Time Synchronization",
@@ -6601,8 +6560,7 @@
         "server": true,
         "max": 254,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetCurrentPosition"
+        "optional": false
       },
       "2": {
         "define": "MULTI_PRESS_MAX",
@@ -6759,8 +6717,7 @@
           }
         }
       }
-    },
-    "esp_matter_namespace": "switch_cluster"
+    }
   },
   "60": {
     "name": "Administrator Commissioning",
@@ -7274,8 +7231,7 @@
         "id": 4,
         "args": []
       }
-    },
-    "chip_include": null
+    }
   },
   "64": {
     "name": "Fixed Label",
@@ -7340,8 +7296,7 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetStateValue"
+        "optional": false
       }
     },
     "events": {
@@ -8236,8 +8191,7 @@
         "max": 6,
         "writable": false,
         "optional": false,
-        "default": "0",
-        "chip_setter": "SetAirQuality"
+        "default": "0"
       }
     }
   },
@@ -8290,8 +8244,7 @@
           "mandatory": {
             "feature": "SMOKE"
           }
-        },
-        "chip_setter": "SetSmokeState"
+        }
       },
       "2": {
         "define": "CO_STATE",
@@ -8305,8 +8258,7 @@
           "mandatory": {
             "feature": "CO"
           }
-        },
-        "chip_setter": "SetCOState"
+        }
       },
       "3": {
         "define": "BATTERY_ALERT",
@@ -8315,8 +8267,7 @@
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetBatteryAlert"
+        "optional": false
       },
       "4": {
         "define": "DEVICE_MUTED",
@@ -8336,8 +8287,7 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetTestInProgress"
+        "optional": false
       },
       "6": {
         "define": "HARDWARE_FAULTALERT",
@@ -8345,8 +8295,7 @@
         "type": "boolean",
         "server": true,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetHardwareFaultAlert"
+        "optional": false
       },
       "7": {
         "define": "END_OF_SERVICEALERT",
@@ -8355,8 +8304,7 @@
         "server": true,
         "max": 1,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetEndOfServiceAlert"
+        "optional": false
       },
       "8": {
         "define": "INTERCONNECT_SMOKE_ALARM",
@@ -8601,9 +8549,7 @@
         "priority": "info",
         "fields": []
       }
-    },
-    "chip_fqn": "chip::app::Clusters::SmokeCoAlarmCluster",
-    "chip_include": "#include <app/clusters/smoke-co-alarm-server/SmokeCoAlarmCluster.h>"
+    }
   },
   "94": {
     "name": "Microwave Oven Mode",
@@ -9198,8 +9144,7 @@
           "optional": true
         }
       }
-    },
-    "sdkconfig_option": "CONFIG_SUPPORT_OPERATIONAL_STATE_RVC_CLUSTER"
+    }
   },
   "98": {
     "name": "Scenes Management",
@@ -9507,10 +9452,7 @@
           "optional": true
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ScenesManagementCluster",
-    "chip_include": "#include <app/clusters/scenes-server/ScenesManagementCluster.h>",
-    "sdkconfig_option": "CONFIG_SUPPORT_SCENES_CLUSTER"
+    }
   },
   "101": {
     "name": "Groupcast",
@@ -9970,8 +9912,7 @@
           "mandatory": {
             "feature": "CON"
           }
-        },
-        "chip_setter": "UpdateCondition"
+        }
       },
       "1": {
         "define": "DEGRADATION_DIRECTION",
@@ -9994,8 +9935,7 @@
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false,
-        "chip_setter": "UpdateChangeIndication"
+        "optional": false
       },
       "3": {
         "define": "IN_PLACE_INDICATOR",
@@ -10041,9 +9981,7 @@
           "optional": true
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster",
-    "chip_include": "#include <app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h>"
+    }
   },
   "114": {
     "name": "Activated Carbon Filter Monitoring",
@@ -10083,8 +10021,7 @@
           "mandatory": {
             "feature": "CON"
           }
-        },
-        "chip_setter": "UpdateCondition"
+        }
       },
       "1": {
         "define": "DEGRADATION_DIRECTION",
@@ -10107,8 +10044,7 @@
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false,
-        "chip_setter": "UpdateChangeIndication"
+        "optional": false
       },
       "3": {
         "define": "IN_PLACE_INDICATOR",
@@ -10154,9 +10090,7 @@
           "optional": true
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ResourceMonitoring::ResourceMonitoringCluster",
-    "chip_include": "#include <app/clusters/resource-monitoring-server/ResourceMonitoringCluster.h>"
+    }
   },
   "128": {
     "name": "Boolean State Configuration",
@@ -10560,8 +10494,7 @@
         "server": true,
         "max": 2,
         "writable": false,
-        "optional": false,
-        "chip_setter": "UpdateCurrentState"
+        "optional": false
       },
       "5": {
         "define": "TARGET_STATE",
@@ -10584,8 +10517,7 @@
           "mandatory": {
             "feature": "LVL"
           }
-        },
-        "chip_setter": "UpdateCurrentLevel"
+        }
       },
       "7": {
         "define": "TARGET_LEVEL",
@@ -10733,9 +10665,7 @@
           "optional": true
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ValveConfigurationAndControlCluster",
-    "chip_include": "#include <app/clusters/valve-configuration-and-control-server/ValveConfigurationAndControlCluster.h>"
+    }
   },
   "144": {
     "name": "Electrical Power Measurement",
@@ -12704,8 +12634,7 @@
               "optional": true
             }
           ]
-        },
-        "esp_matter_namespace": "soc_reporting"
+        }
       },
       "2": {
         "code": "PNC",
@@ -12740,8 +12669,7 @@
               "optional": true
             }
           ]
-        },
-        "esp_matter_namespace": "v2x"
+        }
       }
     },
     "attributes": {
@@ -13960,8 +13888,7 @@
         "name": "Unbolt",
         "conformance": {
           "optional": true
-        },
-        "esp_matter_namespace": "unbolting"
+        }
       },
       "13": {
         "code": "ALIRO",
@@ -14005,8 +13932,7 @@
         "name": "WeekDayAccessSchedules",
         "conformance": {
           "optional": true
-        },
-        "esp_matter_namespace": "weekday_access_schedules"
+        }
       },
       "5": {
         "code": "DPS",
@@ -14034,8 +13960,7 @@
         "name": "CredentialsOverTheAirAccess",
         "conformance": {
           "optional": true
-        },
-        "esp_matter_namespace": "credential_over_the_air_access"
+        }
       },
       "8": {
         "code": "USR",
@@ -19256,8 +19181,7 @@
         "name": "Auto",
         "conformance": {
           "optional": true
-        },
-        "esp_matter_namespace": "fan_auto"
+        }
       },
       "2": {
         "code": "RCK",
@@ -19323,8 +19247,7 @@
         "server": true,
         "max": 100,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetPercentCurrent"
+        "optional": false
       },
       "4": {
         "define": "SPEED_MAX",
@@ -19365,8 +19288,7 @@
           "mandatory": {
             "feature": "SPD"
           }
-        },
-        "chip_setter": "SetSpeedCurrent"
+        }
       },
       "7": {
         "define": "ROCK_SUPPORT",
@@ -19556,8 +19478,7 @@
               "optional": true
             }
           ]
-        },
-        "esp_matter_namespace": "hue_saturation"
+        }
       },
       "1": {
         "code": "EHUE",
@@ -20533,9 +20454,7 @@
             "id": 0,
             "name": "Hue",
             "type": "int8u",
-            "max": 254,
-            "unit": "hue",
-            "multiplier": 254
+            "max": 254
           },
           {
             "id": 1,
@@ -20553,10 +20472,7 @@
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 3,
@@ -20600,9 +20516,7 @@
           {
             "id": 1,
             "name": "Rate",
-            "type": "int8u",
-            "unit": "hue_rate",
-            "multiplier": 254
+            "type": "int8u"
           },
           {
             "id": 2,
@@ -20645,17 +20559,12 @@
           {
             "id": 1,
             "name": "StepSize",
-            "type": "int8u",
-            "unit": "hue",
-            "multiplier": 254
+            "type": "int8u"
           },
           {
             "id": 2,
             "name": "TransitionTime",
-            "type": "int8u",
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "type": "int8u"
           },
           {
             "id": 3,
@@ -20689,18 +20598,13 @@
             "id": 0,
             "name": "Saturation",
             "type": "int8u",
-            "max": 254,
-            "unit": "saturation",
-            "multiplier": 254
+            "max": 254
           },
           {
             "id": 1,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 2,
@@ -20744,9 +20648,7 @@
           {
             "id": 1,
             "name": "Rate",
-            "type": "int8u",
-            "unit": "saturation_rate",
-            "multiplier": 254
+            "type": "int8u"
           },
           {
             "id": 2,
@@ -20789,17 +20691,12 @@
           {
             "id": 1,
             "name": "StepSize",
-            "type": "int8u",
-            "unit": "saturation",
-            "multiplier": 254
+            "type": "int8u"
           },
           {
             "id": 2,
             "name": "TransitionTime",
-            "type": "int8u",
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "type": "int8u"
           },
           {
             "id": 3,
@@ -20833,26 +20730,19 @@
             "id": 0,
             "name": "Hue",
             "type": "int8u",
-            "max": 254,
-            "unit": "hue",
-            "multiplier": 254
+            "max": 254
           },
           {
             "id": 1,
             "name": "Saturation",
             "type": "int8u",
-            "max": 254,
-            "unit": "saturation",
-            "multiplier": 254
+            "max": 254
           },
           {
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 3,
@@ -20886,26 +20776,19 @@
             "id": 0,
             "name": "ColorX",
             "type": "int16u",
-            "max": 65279,
-            "unit": "xy_colour",
-            "multiplier": 65536
+            "max": 65279
           },
           {
             "id": 1,
             "name": "ColorY",
             "type": "int16u",
-            "max": 65279,
-            "unit": "xy_colour",
-            "multiplier": 65536
+            "max": 65279
           },
           {
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 3,
@@ -20938,16 +20821,12 @@
           {
             "id": 0,
             "name": "RateX",
-            "type": "int16s",
-            "unit": "xy_colour_rate",
-            "multiplier": 65536
+            "type": "int16s"
           },
           {
             "id": 1,
             "name": "RateY",
-            "type": "int16s",
-            "unit": "xy_colour_rate",
-            "multiplier": 65536
+            "type": "int16s"
           },
           {
             "id": 2,
@@ -20980,25 +20859,18 @@
           {
             "id": 0,
             "name": "StepX",
-            "type": "int16s",
-            "unit": "xy_colour",
-            "multiplier": 65536
+            "type": "int16s"
           },
           {
             "id": 1,
             "name": "StepY",
-            "type": "int16s",
-            "unit": "xy_colour",
-            "multiplier": 65536
+            "type": "int16s"
           },
           {
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 3,
@@ -21038,10 +20910,7 @@
             "id": 1,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 2,
@@ -21074,9 +20943,7 @@
           {
             "id": 0,
             "name": "EnhancedHue",
-            "type": "int16u",
-            "unit": "hue",
-            "multiplier": 65535
+            "type": "int16u"
           },
           {
             "id": 1,
@@ -21094,10 +20961,7 @@
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 3,
@@ -21141,9 +21005,7 @@
           {
             "id": 1,
             "name": "Rate",
-            "type": "int16u",
-            "unit": "hue_rate",
-            "multiplier": 65535
+            "type": "int16u"
           },
           {
             "id": 2,
@@ -21186,18 +21048,13 @@
           {
             "id": 1,
             "name": "StepSize",
-            "type": "int16u",
-            "unit": "hue",
-            "multiplier": 65535
+            "type": "int16u"
           },
           {
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 3,
@@ -21230,26 +21087,19 @@
           {
             "id": 0,
             "name": "EnhancedHue",
-            "type": "int16u",
-            "unit": "hue",
-            "multiplier": 65535
+            "type": "int16u"
           },
           {
             "id": 1,
             "name": "Saturation",
             "type": "int8u",
-            "max": 254,
-            "unit": "saturation",
-            "multiplier": 254
+            "max": 254
           },
           {
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 3,
@@ -21315,15 +21165,12 @@
           {
             "id": 3,
             "name": "Time",
-            "type": "int16u",
-            "unit": "seconds"
+            "type": "int16u"
           },
           {
             "id": 4,
             "name": "StartHue",
-            "type": "int16u",
-            "unit": "hue",
-            "multiplier": 65535
+            "type": "int16u"
           },
           {
             "id": 5,
@@ -21411,15 +21258,13 @@
             "id": 2,
             "name": "ColorTemperatureMinimumMireds",
             "type": "int16u",
-            "max": 65279,
-            "default": 0
+            "max": 65279
           },
           {
             "id": 3,
             "name": "ColorTemperatureMaximumMireds",
             "type": "int16u",
-            "max": 65279,
-            "default": 0
+            "max": 65279
           },
           {
             "id": 4,
@@ -21468,24 +21313,19 @@
             "id": 2,
             "name": "TransitionTime",
             "type": "int16u",
-            "max": 65534,
-            "default": 0,
-            "unit": "seconds",
-            "multiplier": 10
+            "max": 65534
           },
           {
             "id": 3,
             "name": "ColorTemperatureMinimumMireds",
             "type": "int16u",
-            "max": 65279,
-            "default": 0
+            "max": 65279
           },
           {
             "id": 4,
             "name": "ColorTemperatureMaximumMireds",
             "type": "int16u",
-            "max": 65279,
-            "default": 0
+            "max": 65279
           },
           {
             "id": 5,
@@ -21512,9 +21352,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "ColorControlServer",
-    "chip_include": "#include <app/clusters/color-control-server/color-control-server.h>"
+    }
   },
   "1024": {
     "name": "Illuminance Measurement",
@@ -21529,8 +21367,7 @@
         "max": 0,
         "writable": false,
         "optional": false,
-        "default": "0x0000",
-        "chip_setter": "SetMeasuredValue"
+        "default": "0x0000"
       },
       "1": {
         "define": "ILLUM_MIN_MEASURED_VALUE",
@@ -21589,8 +21426,7 @@
         "server": true,
         "min": -27315,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetMeasuredValue"
+        "optional": false
       },
       "1": {
         "define": "TEMP_MIN_MEASURED_VALUE",
@@ -21645,8 +21481,7 @@
         "type": "int16s",
         "server": true,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetMeasuredValue"
+        "optional": false
       },
       "1": {
         "define": "PRESSURE_MIN_MEASURED_VALUE",
@@ -21692,8 +21527,7 @@
           "mandatory": {
             "feature": "EXT"
           }
-        },
-        "chip_setter": "SetScaledValue"
+        }
       },
       "17": {
         "define": "PRESSURE_MIN_SCALED_VALUE",
@@ -21768,8 +21602,7 @@
         "type": "int16u",
         "server": true,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetMeasuredValue"
+        "optional": false
       },
       "1": {
         "define": "FLOW_MIN_MEASURED_VALUE",
@@ -21816,8 +21649,7 @@
         "server": true,
         "max": 10000,
         "writable": false,
-        "optional": false,
-        "chip_setter": "SetMeasuredValue"
+        "optional": false
       },
       "1": {
         "define": "RELATIVE_HUMIDITY_MIN_MEASURED_VALUE",
@@ -21979,8 +21811,7 @@
         "optional": false,
         "bitmap_masks": {
           "occupied": 1
-        },
-        "chip_setter": "SetOccupancy"
+        }
       },
       "1": {
         "define": "OCCUPANCY_SENSOR_TYPE",
@@ -22549,9 +22380,7 @@
           ]
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::OccupancySensingCluster",
-    "chip_include": "#include <app/clusters/occupancy-sensor-server/OccupancySensingCluster.h>"
+    }
   },
   "1036": {
     "name": "Carbon Monoxide Concentration Measurement",
@@ -22760,9 +22589,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1037": {
     "name": "Carbon Dioxide Concentration Measurement",
@@ -22971,9 +22798,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1043": {
     "name": "Nitrogen Dioxide Concentration Measurement",
@@ -23182,9 +23007,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1045": {
     "name": "Ozone Concentration Measurement",
@@ -23393,9 +23216,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1066": {
     "name": "PM2.5 Concentration Measurement",
@@ -23604,9 +23425,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1067": {
     "name": "Formaldehyde Concentration Measurement",
@@ -23815,9 +23634,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1068": {
     "name": "PM1 Concentration Measurement",
@@ -24026,9 +23843,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1069": {
     "name": "PM10 Concentration Measurement",
@@ -24237,9 +24052,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1070": {
     "name": "Total Volatile Organic Compounds Concentration Measurement",
@@ -24448,10 +24261,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>",
-    "sdkconfig_option": "CONFIG_SUPPORT_TVOC_CONCENTRATION_MEASUREMENT_CLUSTER"
+    }
   },
   "1071": {
     "name": "Radon Concentration Measurement",
@@ -24660,9 +24470,7 @@
           }
         }
       }
-    },
-    "chip_fqn": "chip::app::Clusters::ConcentrationMeasurement::ConcentrationMeasurementCluster",
-    "chip_include": "#include <app/clusters/concentration-measurement-server/ConcentrationMeasurementCluster.h>"
+    }
   },
   "1072": {
     "name": "Soil Measurement",
@@ -28067,8 +27875,7 @@
           "mandatory": true
         }
       }
-    },
-    "sdkconfig_option": "CONFIG_SUPPORT_WEB_RTC_TRANSPORT_PROVIDER_CLUSTER"
+    }
   },
   "1364": {
     "name": "WebRTC Transport Requestor",
@@ -28243,8 +28050,7 @@
           "mandatory": true
         }
       }
-    },
-    "sdkconfig_option": "CONFIG_SUPPORT_WEB_RTC_TRANSPORT_REQUESTOR_CLUSTER"
+    }
   },
   "1365": {
     "name": "Push AV Stream Transport",

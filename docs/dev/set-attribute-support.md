@@ -31,7 +31,7 @@ Not included are the global attributes such as `feature_map`, which can never be
 ## How an attribute is set
 
 `matter.set_attribute` calls `esp_matter::attribute::update()`, except for attributes that have a `chip_setter` in
-`components/matter/data_model/overrides/clusters.json`. What `update()` does depends on who owns the value:
+`components/matter/data_model/overrides.yaml`. What `update()` does depends on who owns the value:
 
 - For most older clusters, esp-matter stores the value itself. `update()` works for all of these attributes, unless
   esp-matter has marked one as managed internally.
@@ -40,9 +40,9 @@ Not included are the global attributes such as `feature_map`, which can never be
   `ESP_ERR_NOT_SUPPORTED`. These can only be changed with a function of the class, for example
   `BooleanStateCluster::SetStateValue()`. That's what `chip_setter` is for.
 
-To support another attribute of the second kind, add its setter as `chip_setter` to `overrides/clusters.json` and run
-`tools/zap_converter.py`. The setter must take a single number, enum or boolean (optionally nullable). Check that
-`chip_fqn` and `chip_include` of the cluster are right, and correct them in the same file if they aren't.
+To support another attribute of the second kind, add its setter as `chip_setter` to `overrides.yaml`. The setter must
+take a single number, enum or boolean (optionally nullable). Check that `chip_fqn` and `chip_include` of the cluster are
+right, and correct them in the same file if they aren't.
 
 # Can be set
 

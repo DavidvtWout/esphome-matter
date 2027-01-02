@@ -12,6 +12,7 @@ from .commands import Command
 from .conformance import Conformance
 from .events import Event
 from .fixed_attributes import fixed_attributes_schema
+from .overrides import apply_cluster_overrides
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -112,8 +113,10 @@ class Cluster:
         cluster_path = snake_case(camel_case_name).replace("_", "-")
         chip_include = data.get(
             "chip_include",
-            f"#include <app/clusters/{cluster_path}-server/{chip_class}.h>",
+            f"app/clusters/{cluster_path}-server/{chip_class}.h",
         )
+        if chip_include is not None:
+            chip_include = f"#include <{chip_include}>"
 
         espm_namespace = data.get(
             "esp_matter_namespace",
@@ -217,6 +220,7 @@ def _load_clusters(
     clusters: list[Cluster] = []
     with Path(clusters_file).open() as file:
         contents = json.load(file)
+    apply_cluster_overrides(contents)
     for cluster_id, cluster_data in contents.items():
         clusters.append(Cluster.from_dict({"id": int(cluster_id), **cluster_data}))
     return tuple(clusters)
